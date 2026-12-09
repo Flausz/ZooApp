@@ -76,6 +76,7 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+.on2{background:var(--pri);color:#fff}.fr{background:#f1f5f9;color:var(--mut)}
 .chk{display:flex;align-items:center;gap:10px;margin:0 0 12px}.chk input{width:22px;height:22px;accent-color:var(--pri)}
 .ok{background:#dcfce7;color:#15803d}.no{background:#fef3c7;color:#b45309}.hd{flex-wrap:wrap}
 @media(hover:hover){.d:hover,.mh button:hover{background:var(--soft)}}
@@ -159,7 +160,7 @@ function toast(t){const e=document.createElement("div");e.className="toast";e.te
 function live(){if(ch)return;ch=sb.channel("rt")
  .on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},p=>{
   if(p.eventType=="UPDATE"&&p.new.status=="concluida"&&isAdm())toast("✅ Manutenção concluída: "+p.new.titulo);
-  if(tab=="agenda"&&!dragging){sig="";load()}})
+  if(tab=="agenda"&&!dragging){sig="";load()}if(tab=="pessoas")vPessoas()})
  .on("postgres_changes",{event:"INSERT",schema:"public",table:"mensagens"},p=>{
   if(p.new.user_id==me.id)return;if(tab=="chat")addMsg(p.new);else{unread++;badges();toast("💬 "+(names[p.new.user_id]||"Nova mensagem")+": "+p.new.texto.slice(0,60))}})
  .on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},p=>{
@@ -256,9 +257,9 @@ async function vChat(){
   const {data:r,error}=await sb.from("mensagens").insert({texto:t}).select().single();if(error)return alert(error.message);addMsg(r)};
 }
 async function vPessoas(){
- const {data=[]}=await sb.from("profiles").select("*").order("aprovado").order("nome");
+ const [{data=[]},{data:ms=[]}]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status").neq("status","concluida")]);const st={};ms.forEach(t=>{const o=st[t.user_id]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++});
  if(tab!="pessoas")return;
- $("#m").innerHTML=data.map(p=>`<div class="mn row"><div><b>${esc(p.nome)}</b><div class="mut">${p.aprovado?(p.role=="admin"?"Administrador":"Aprovado"):"Aguardando aprovação"}</div></div>${p.id==me.id?"":`<div>${p.aprovado?"":`<button class="btn s" data-a="${p.id}">Aprovar</button> `}<button class="btn s r" data-r="${p.id}">Remover</button></div>`}</div>`).join("");
+ $("#m").innerHTML=data.map(p=>`<div class="mn row"><div><b>${esc(p.nome)}</b><div class="mut">${p.aprovado?(p.role=="admin"?"Administrador":"Aprovado"):"Aguardando aprovação"}</div>${p.aprovado?(()=>{const o=st[p.id]||{n:0,run:0};return `<div class="pl" style="margin-top:6px;gap:6px"><span class="tag pm">${o.n} ${o.n==1?"manutenção":"manutenções"}</span>${o.run?'<span class="tag on2">● Em manutenção agora</span>':'<span class="tag fr">Livre</span>'}</div>`})():""}</div>${p.id==me.id?"":`<div>${p.aprovado?"":`<button class="btn s" data-a="${p.id}">Aprovar</button> `}<button class="btn s r" data-r="${p.id}">Remover</button></div>`}</div>`).join("");
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{await sb.from("profiles").update({aprovado:true}).eq("id",b.dataset.a);await loadPeople();vPessoas()});
  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(confirm("Remover esta pessoa?")){await sb.from("profiles").delete().eq("id",b.dataset.r);await loadPeople();vPessoas()}});
 }
