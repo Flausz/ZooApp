@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Manutenção</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#12302f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Manutenção">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f1f5f3;--card:#fff;--tx:#12302f;--mut:#5d7471;--pri:#12302f;--onpri:#fff;--acc:#f2b134;--bd:#d9e3df;--bad:#c2410c;--pt:#12302f;--ptx:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1816;--card:#162624;--tx:#e6f0ed;--mut:#8fa8a3;--pri:#f2b134;--onpri:#12302f;--bd:#243a37;--pt:#3a5c57}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:16px/1.4 "Avenir Next","Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--tx);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,select,textarea{font:inherit}
+#app{display:flex;flex-direction:column;height:100%}
+header{background:#12302f;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;display:flex;justify-content:space-between;align-items:baseline}
+header b{font-size:22px}header span{font-size:13px;color:var(--acc)}
+main{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch}
+nav{display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:9px 4px;color:var(--mut);font-size:12px;transition:color .2s}
+nav button span{display:block;font-size:21px}
+nav button.on{color:var(--tx);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+.btn{background:var(--pri);color:var(--onpri);border:0;border-radius:12px;padding:13px 16px;width:100%;font-weight:700;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.s{width:auto;padding:8px 12px;font-size:14px}.btn.g{background:var(--bd);color:var(--tx)}.btn.r{background:var(--bad);color:#fff}
+.in{width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);margin-bottom:10px;font-size:16px;-webkit-user-select:text;user-select:text}
+.mut{color:var(--mut);font-size:14px}
+.center{max-width:380px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 48px) 22px 20px}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mh h2{margin:0;font-size:20px;text-transform:capitalize}
+.mh button{width:42px;height:42px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;animation:fi .25s}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}}
+.dw{text-align:center;font-size:12px;color:var(--mut)}
+.d{aspect-ratio:1/1.25;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:7px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;color:var(--tx);transition:transform .12s}
+.d:active{transform:scale(.93)}
+.d b{font-size:16px}.d.hoje{border:2px solid var(--acc)}
+.d.me{background:color-mix(in srgb,var(--acc) 24%,var(--card))}
+.pl{display:flex;gap:3px;flex-wrap:wrap}.pl i{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+.pm{background:var(--acc);color:#12302f}.pt{background:var(--pt);color:var(--ptx)}
+#bd{position:fixed;inset:0;background:#0008;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+#bd.open{opacity:1;pointer-events:auto}
+#sh{position:fixed;left:0;right:0;bottom:0;max-height:85%;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.9,.3,1);z-index:21;will-change:transform}
+#sh.open{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px}
+#sh h3{margin:0 0 12px;text-transform:capitalize}
+.mn{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.mn .tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px}
+.tm{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0;color:var(--tx)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.seg{display:flex;gap:8px;margin-bottom:10px}.seg button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);transition:background .2s}
+.seg button.on{background:var(--acc);color:#12302f;border-color:var(--acc);font-weight:700}
+.sl{position:relative;height:52px;border-radius:26px;background:var(--bd);margin-top:10px;overflow:hidden;--p:0}
+.sl::before{content:"";position:absolute;inset:0;width:calc(var(--p)*100%);background:var(--acc)}
+.slt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;padding-left:40px}
+.slh{position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:50%;background:var(--pri);color:var(--onpri);display:flex;align-items:center;justify-content:center;font-size:20px;touch-action:none;transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+#tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:#12302f;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
+#tip button{float:right;background:none;border:0;color:var(--acc);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="bd"></div><div id="sh"></div>
+<div id="tip"><button onclick="this.parentNode.remove()">Fechar</button><span id="tipt"></span></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL="udmiyytnwscrtimoplgt", SUPABASE_KEY="sb_publishable_f_mHR4efaGh0UxlwEO3Z4w_tm95S-Tz";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const p2=n=>String(n).padStart(2,"0"), key=(y,m,d)=>`${y}-${p2(m+1)}-${p2(d)}`;
+const now=new Date(), hoje=key(now.getFullYear(),now.getMonth(),now.getDate());
+const fmtD=d=>new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+let me=null,tab="agenda",mode="in",cur={y:now.getFullYear(),m:now.getMonth()},by={},sel=null,form=false,dragging=false,ch=null,people=[];
+
+async function start(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session) return authView();
+ const {data}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
+ me=data;
+ if(!me) return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.");
+ if(!me.aprovado) return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.");
+ shell();live();
+}
+function out(){sb.removeAllChannels();ch=null;sel=null;sb.auth.signOut().then(()=>{mode="in";tab="agenda";closeSheet();start()})}
+function msgView(t,p){
+ app.innerHTML=`<div class="center"><h1>${t}</h1><p class="mut">${p}</p><button class="btn" id="v">Verificar de novo</button><p></p><button class="btn g" id="x">Sair</button></div>`;
+ $("#v").onclick=start;$("#x").onclick=out;
+}
+function authView(err=""){
+ const up=mode=="up";
+ app.innerHTML=`<div class="center"><h1 style="margin:0">Manutenção</h1><p class="mut">Agenda da equipe</p>
+ <form id="f">${up?'<input class="in" id="n" placeholder="Seu nome" required autocomplete="name">':''}
+ <input class="in" id="e" type="email" placeholder="E-mail" required autocomplete="email">
+ <input class="in" id="p" type="password" placeholder="Senha (mínimo 6 caracteres)" required minlength="6" autocomplete="${up?"new-password":"current-password"}">
+ <p style="color:var(--bad);min-height:1.4em">${esc(err)}</p>
+ <button class="btn">${up?"Criar conta":"Entrar"}</button></form>
+ <p style="text-align:center"><a href="#" id="sw" style="color:var(--tx)">${up?"Já tenho conta":"Criar uma conta"}</a></p></div>`;
+ $("#sw").onclick=e=>{e.preventDefault();mode=up?"in":"up";authView()};
+ $("#f").onsubmit=async e=>{e.preventDefault();
+  const em=$("#e").value.trim(),pw=$("#p").value;
+  const r=up?await sb.auth.signUp({email:em,password:pw,options:{data:{nome:$("#n").value.trim()}}}):await sb.auth.signInWithPassword({email:em,password:pw});
+  if(r.error) return authView(r.error.message);
+  if(up&&!r.data.session){mode="in";return authView("Confirme seu e-mail e depois entre.")}
+  start()};
+}
+const isAdm=()=>me.role=="admin";
+function shell(){
+ const tabs=[["agenda","📅","Agenda"],...(isAdm()?[["pessoas","👥","Pessoas"]]:[]),["sair","🚪","Sair"]];
+ app.innerHTML=`<header><b>Olá, ${esc((me.nome||"").split(" ")[0])}</b><span>${isAdm()?"Administrador":""}</span></header><main id="m"></main><nav>${tabs.map(([k,i,l])=>`<button data-k="${k}" class="${k==tab?"on":""}"><span>${i}</span>${l}</button>`).join("")}</nav>`;
+ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(b.dataset.k=="sair")out();else{tab=b.dataset.k;shell()}});
+ tab=="agenda"?load():vPessoas();
+}
+function live(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},()=>{if(tab=="agenda"&&!dragging)load()}).subscribe()}
+async function load(){
+ const {y,m}=cur,a=key(y,m,1),b=key(y,m,new Date(y,m+1,0).getDate());
+ const {data=[]}=await sb.from("manutencoes").select("*,profiles(nome)").gte("dia",a).lte("dia",b).neq("status","concluida").order("periodo");
+ by={};data.forEach(t=>(by[t.dia]??=[]).push(t));
+ drawCal();drawSheet();
+}
+function drawCal(){
+ const {y,m}=cur,last=new Date(y,m+1,0).getDate();let c="",first=true;
+ for(let d=1;d<=last;d++){
+  const w=(new Date(y,m,d).getDay()+6)%7;if(w==6)continue;
+  if(first){c+="<span></span>".repeat(w);first=false}
+  const k=key(y,m,d),a=by[k]||[],mn=a.filter(t=>t.periodo=="manha").length,tr=a.length-mn;
+  c+=`<button class="d ${k==hoje?"hoje":""} ${a.some(t=>t.user_id==me.id)?"me":""}" data-d="${k}"><b>${d}</b><span class="pl">${mn?`<i class="pm">☀ ${mn}</i>`:""}${tr?`<i class="pt">☾ ${tr}</i>`:""}</span></button>`;
+ }
+ const mt=new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+ $("#m").innerHTML=`<div class="mh"><button id="pv">‹</button><h2>${mt}</h2><button id="nx">›</button></div><div class="cal" style="animation:none;margin-bottom:6px">${["seg","ter","qua","qui","sex","sáb"].map(x=>`<span class="dw">${x}</span>`).join("")}</div><div class="cal">${c}</div>`;
+ $("#pv").onclick=()=>{cur=cur.m?{y:cur.y,m:cur.m-1}:{y:cur.y-1,m:11};load()};
+ $("#nx").onclick=()=>{cur=cur.m<11?{y:cur.y,m:cur.m+1}:{y:cur.y+1,m:0};load()};
+ document.querySelectorAll(".d").forEach(b=>b.onclick=()=>{sel=b.dataset.d;form=false;drawSheet()});
+}
+function closeSheet(){$("#sh").classList.remove("open");$("#bd").classList.remove("open")}
+$("#bd").onclick=()=>{sel=null;closeSheet()};
+async function drawSheet(){
+ if(!sel)return;const sh=$("#sh");
+ if(form){
+  if(!people.length){const {data=[]}=await sb.from("profiles").select("id,nome").eq("aprovado",true).order("nome");people=data}
+  sh.innerHTML=`<div class="grab"></div><h3>Nova manutenção</h3><p class="mut" style="margin-top:-8px">${esc(fmtD(sel))}</p><div class="seg"><button data-p="manha" class="on">☀ Manhã</button><button data-p="tarde">☾ Tarde</button></div><input class="in" id="t" placeholder="O que precisa ser feito?"><input class="in" id="o" placeholder="Detalhes (opcional)"><select class="in" id="u">${people.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join("")}</select><button class="btn" id="sv">Salvar manutenção</button><p></p><button class="btn g" id="bk">Voltar</button>`;
+  let per="manha";sh.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{per=b.dataset.p;sh.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x==b))});
+  $("#bk").onclick=()=>{form=false;drawSheet()};
+  $("#sv").onclick=async()=>{const t=$("#t").value.trim();if(!t)return $("#t").focus();
+   const {error}=await sb.from("manutencoes").insert({dia:sel,periodo:per,titulo:t,descricao:$("#o").value.trim()||null,user_id:$("#u").value});
+   if(error)return alert(error.message);form=false;load()};
+ }else{
+  const a=(by[sel]||[]).slice().sort((x,y)=>x.periodo<y.periodo?1:-1);
+  sh.innerHTML=`<div class="grab"></div><h3>${esc(fmtD(sel))}</h3>`+(a.length?a.map(t=>{
+   const mine=t.user_id==me.id,run=t.status=="andamento";
+   return `<div class="mn"><div class="row"><span class="tag ${t.periodo=="manha"?"pm":"pt"}">${t.periodo=="manha"?"☀ Manhã":"☾ Tarde"}</span>${isAdm()&&!run?`<button class="btn s r" data-x="${t.id}">Excluir</button>`:""}</div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut">Responsável: ${esc(t.profiles?.nome)}</div>${run?`<div class="tm" data-t="${t.iniciada_em}">00:00:00</div>`:""}${mine?sl(t.id,run?"Arraste para finalizar":"Arraste para iniciar",run?"finalizar_manutencao":"iniciar_manutencao"):(run?`<div class="mut">Em andamento</div>`:"")}</div>`}).join(""):`<p class="mut" style="text-align:center;margin:24px 0">Nenhuma manutenção neste dia.</p>`)+(isAdm()?`<button class="btn" id="nm">Nova manutenção</button>`:"");
+  if(isAdm())$("#nm").onclick=()=>{form=true;drawSheet()};
+  sh.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{if(confirm("Excluir esta manutenção?")){await sb.from("manutencoes").delete().eq("id",b.dataset.x);load()}});
+  wire();tk();
+ }
+ sh.classList.add("open");$("#bd").classList.add("open");
+}
+const sl=(id,l,a)=>`<div class="sl" data-id="${id}" data-a="${a}"><div class="slt">${l}</div><div class="slh">➜</div></div>`;
+function wire(){document.querySelectorAll(".sl").forEach(s=>{
+ const h=s.querySelector(".slh");let x0=0,x=0,max=0;
+ h.onpointerdown=e=>{dragging=true;x0=e.clientX;x=0;max=s.clientWidth-h.clientWidth-8;h.setPointerCapture(e.pointerId);h.style.transition="none"};
+ h.onpointermove=e=>{if(!dragging)return;x=Math.max(0,Math.min(max,e.clientX-x0));h.style.transform=`translateX(${x}px)`;s.style.setProperty("--p",(x+22)/s.clientWidth)};
+ const end=async()=>{if(!dragging)return;h.style.transition="";
+  if(x>max*.85){h.style.transform=`translateX(${max}px)`;const {error}=await sb.rpc(s.dataset.a,{mid:s.dataset.id});dragging=false;if(error)alert(error.message);load()}
+  else{dragging=false;h.style.transform="";s.style.setProperty("--p",0)}};
+ h.onpointerup=end;h.onpointercancel=end})}
+function tk(){document.querySelectorAll("[data-t]").forEach(e=>{const s=Math.max(0,Math.floor((Date.now()-new Date(e.dataset.t))/1e3));e.textContent=[s/3600|0,s%3600/60|0,s%60].map(p2).join(":")})}
+setInterval(tk,1000);
+async function vPessoas(){
+ const {data=[]}=await sb.from("profiles").select("*").order("aprovado").order("nome");people=[];
+ $("#m").innerHTML=data.map(p=>`<div class="mn row"><div><b>${esc(p.nome)}</b><div class="mut">${p.aprovado?(p.role=="admin"?"Administrador":"Aprovado"):"Aguardando aprovação"}</div></div>${p.id==me.id?"":`<div>${p.aprovado?"":`<button class="btn s" data-a="${p.id}">Aprovar</button> `}<button class="btn s r" data-r="${p.id}">Remover</button></div>`}</div>`).join("");
+ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{await sb.from("profiles").update({aprovado:true}).eq("id",b.dataset.a);vPessoas()});
+ document.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(confirm("Remover esta pessoa?")){await sb.from("profiles").delete().eq("id",b.dataset.r);vPessoas()}});
+}
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){
+ $("#tipt").textContent=/iphone|ipad/i.test(navigator.userAgent)?"Para instalar: toque em Compartilhar e depois em “Adicionar à Tela de Início”.":"Para instalar: abra o menu do navegador e toque em “Instalar app”.";
+ $("#tip").style.display="block";
+}
+start();
+</script>
+</body>
+</html>
