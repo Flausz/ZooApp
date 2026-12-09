@@ -75,6 +75,16 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 @keyframes tin{from{transform:translate3d(0,-120%,0)}}@keyframes tout{to{transform:translate3d(0,-130%,0);opacity:0}}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
+button{cursor:pointer}
+@media(hover:hover){.d:hover,.mh button:hover{background:var(--soft)}}
+@media(min-width:700px){
+body{background:#e6ecf5}
+#app{max-width:520px;margin:0 auto;background:var(--bg);border-left:1px solid var(--bd);border-right:1px solid var(--bd);box-shadow:0 0 40px #0f172a14}
+#sh{left:50%;right:auto;width:520px;transform:translate3d(-50%,105%,0)}
+#sh.open{transform:translate3d(-50%,0,0)}
+.toast{left:50%;right:auto;width:492px;margin-left:-246px}
+#tip{left:50%;right:auto;width:496px;margin-left:-248px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
