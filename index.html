@@ -81,6 +81,7 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+#bell{position:relative;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);font-size:19px;padding:0}#bell .bg{top:-3px;left:auto;right:-3px}
 .cr{display:flex;gap:12px;align-items:center;cursor:pointer}.cr .grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bg2{background:var(--pri);color:#fff;font-style:normal;font-size:12px;font-weight:700;min-width:22px;height:22px;border-radius:11px;line-height:22px;text-align:center;padding:0 6px}
 .cl{flex:1;min-height:0;overflow-y:auto;padding:14px}
@@ -136,7 +137,7 @@ async function start(){
  me=data;
  if(!me) return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.");
  if(!me.aprovado) return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.");
- await loadPeople();await loadMsgs();shell();live();pend();
+ await loadPeople();await loadMsgs();try{seen=JSON.parse(localStorage.getItem("zn-"+me.id)||"{}")}catch(e){seen={}}shell();live();pend();notifRefresh();
 }
 function out(){sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
 function msgView(t,p){
@@ -162,8 +163,8 @@ function authView(err=""){
 }
 function shell(){
  const tabs=[["agenda","📅","Agenda"],["tarefas","✅","Afazeres"],["pedidos","📦","Pedidos"],["chat","💬","Chat"],["hist","🕘","Histórico"],...(isAdm()?[["pessoas","👥","Pessoas"]]:[])];
- app.innerHTML=`<header><div><b>Olá, ${esc((me.nome||"").split(" ")[0])}</b>${isAdm()?"<small>Administrador</small>":""}</div><button id="av">${avaF(me.nome,me.foto,40)}</button></header><main id="m"></main><nav>${tabs.map(([k,i,l])=>`<button data-k="${k}"><span>${i}</span>${l}<em class="bg" id="bg-${k}"></em></button>`).join("")}</nav>`;
- $("#av").onclick=perfil;
+ app.innerHTML=`<header><div><b>Olá, ${esc((me.nome||"").split(" ")[0])}</b>${isAdm()?"<small>Administrador</small>":""}</div><div style="display:flex;align-items:center;gap:10px"><button id="bell">🔔<em class="bg" id="bgb"></em></button><button id="av">${avaF(me.nome,me.foto,40)}</button></div></header><main id="m"></main><nav>${tabs.map(([k,i,l])=>`<button data-k="${k}"><span>${i}</span>${l}<em class="bg" id="bg-${k}"></em></button>`).join("")}</nav>`;
+ $("#av").onclick=perfil;$("#bell").onclick=()=>notifSheet();
  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.k));
  go(tab);
 }
@@ -174,7 +175,7 @@ function go(k){
  if(k=="chat")conv=null;badges();
  ({agenda:load,pedidos:vPedidos,chat:vChat,hist:vHist,tarefas:vTarefas,pessoas:vPessoas})[k]();
 }
-function badges(){const c=$("#bg-chat"),p=$("#bg-pedidos");if(c)c.textContent=ut()||"";if(p)p.textContent=npend||""}
+function badges(){const c=$("#bg-chat"),p=$("#bg-pedidos");if(c)c.textContent=ut()||"";if(p)p.textContent=npend||"";const b=$("#bgb");if(b){const n=nNovas();b.textContent=n>99?"99+":n||""}}
 async function pend(){const {count}=await sb.from("pedidos").select("id",{count:"exact",head:true}).eq("status","pedido");npend=count||0;badges()}
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),4300)}
 function live(){if(ch)return;ch=sb.channel("rt")
@@ -190,6 +191,9 @@ function live(){if(ch)return;ch=sb.channel("rt")
  .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_dia"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
  .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
  .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_fixas"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
+ .on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},nr)
+ .on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},nr)
+ .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},nr)
  .subscribe()}
 
 async function load(){
@@ -214,7 +218,7 @@ function drawCal(){
  $("#nx").onclick=()=>{cur=cur.m<11?{y:cur.y,m:cur.m+1}:{y:cur.y+1,m:0};anim=true;$("#m").classList.add("a");setTimeout(()=>$("#m").classList.remove("a"),320);load()};
  document.querySelectorAll(".d").forEach(b=>b.onclick=()=>{sel=b.dataset.d;form=false;drawSheet()});
 }
-function closeSheet(){$("#sh").classList.remove("open");$("#bd").classList.remove("open")}
+function closeSheet(){const e=$("#sh");e.classList.remove("open");delete e.dataset.k;$("#bd").classList.remove("open")}
 $("#bd").onclick=()=>{sel=null;form=false;closeSheet()};
 function drawSheet(){
  if(!sel)return;const sh=$("#sh");
@@ -330,6 +334,41 @@ async function fixasSheet(){
  sh.querySelectorAll("[data-fx]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover esta tarefa fixa? Ela deixa de aparecer a partir de hoje."))return;const {error}=await sb.rpc("remover_tarefa_fixa",{mid:b.dataset.fx});if(error)return alert(error.message);fixasSheet();vTarefas(1)});
  $("#fc").onclick=closeSheet;sh.classList.add("open");$("#bd").classList.add("open");
 }
+let nt={man:[],ped:[],fin:null},seen={},ntT;
+const nr=()=>{clearTimeout(ntT);ntT=setTimeout(notifRefresh,400)};
+const bellOpen=()=>{const e=$("#sh");return e.classList.contains("open")&&e.dataset.k=="notif"};
+async function notifRefresh(){
+ if(!me)return;const h=hojeD();
+ const [a,b,c]=await Promise.all([
+  sb.from("manutencoes").select("id,titulo,periodo,user_id,status").eq("dia",h).neq("status","concluida").order("periodo"),
+  sb.from("pedidos").select("id,item,user_id,criado_em").eq("status","pedido").order("criado_em",{ascending:false}),
+  sb.from("dias_finalizados").select("*").eq("dia",h).maybeSingle()]);
+ nt={man:a.data||[],ped:b.data||[],fin:c.data||null};
+ badges();if(bellOpen())notifSheet();
+}
+const unreadMsgs=()=>msgs.filter(m=>m.user_id!=me.id&&m.criado_em>lr(mk(m)));
+const curIds=()=>({msg:unreadMsgs().map(m=>m.id),man:nt.man.map(x=>x.id),ped:nt.ped.map(x=>x.id),fin:nt.fin?["f"+nt.fin.dia]:[]});
+const nNovas=()=>{const c=curIds();return Object.keys(c).reduce((a,k)=>a+c[k].filter(i=>!(seen[k]||[]).includes(i)).length,0)};
+function marcaVistas(){seen=curIds();try{localStorage.setItem("zn-"+me.id,JSON.stringify(seen))}catch(e){}badges()}
+function notifSheet(){
+ sel=null;form=false;const sh=$("#sh");sh.dataset.k="notif";
+ const sec=(t,n)=>`<h4>${t} <span class="tag pm">${n}</span></h4>`,A=(z,e)=>`<span class="ava" style="width:40px;height:40px;font-size:${e}px">${z}</span>`;
+ let h=`<div class="grab"></div><h3 style="text-transform:none">Notificações</h3>`,vazio=true;
+ if(nt.fin){vazio=false;h+=`<div class="mn cr" data-go="tarefas">${A("✅",20)}<div class="grow"><b>Afazeres de hoje finalizados</b><div class="mut">Por ${esc(names[nt.fin.finalizado_por]||"—")} às ${hhmm(nt.fin.finalizado_em)}</div></div></div>`}
+ const un={};unreadMsgs().forEach(m=>{const k=mk(m);(un[k]??=[]).push(m)});const ks=Object.keys(un);
+ if(ks.length){vazio=false;h+=sec("💬 Mensagens não lidas",ks.reduce((a,k)=>a+un[k].length,0))+ks.map(k=>{const l=un[k][un[k].length-1];return `<div class="mn cr" data-go="chat:${k}">${k=="g"?A("👥",20):ava(k,40)}<div class="grow"><div class="row"><b>${k=="g"?"Grupo geral":esc(names[k]||"—")}</b><em class="bg2">${un[k].length}</em></div><div class="mut ell">${k=="g"?esc((names[l.user_id]||"").split(" ")[0])+": ":""}${esc(l.texto)}</div></div></div>`}).join("")}
+ if(nt.ped.length){vazio=false;h+=sec("📦 Pedidos pendentes",nt.ped.length)+nt.ped.map(p=>`<div class="mn cr" data-go="pedidos">${ava(p.user_id,40)}<div class="grow"><b>${esc(p.item)}</b><div class="mut">Pedido por ${esc(names[p.user_id]||"—")} às ${hhmm(p.criado_em)}</div></div></div>`).join("")}
+ if(nt.man.length){vazio=false;const mm=[...nt.man].sort((a,b)=>(b.user_id==me.id)-(a.user_id==me.id));
+  h+=sec("📅 Manutenções de hoje",mm.length)+mm.map(t=>`<div class="mn cr" data-go="agenda">${ava(t.user_id,40)}<div class="grow"><div class="row"><b>${esc(t.titulo)}</b><span class="tag ${t.periodo=="manha"?"pm":"pt"}">${t.periodo=="manha"?"☀":"☾"}</span></div><div class="mut">${t.user_id==me.id?"Sua · ":""}${esc(names[t.user_id]||"—")}${t.status=="andamento"?" · em andamento":""}</div></div></div>`).join("")}
+ if(vazio)h+=`<p class="mut" style="text-align:center;margin:30px 0">Tudo em dia 🎉<br>Nenhuma notificação por enquanto.</p>`;
+ h+=`<button class="btn g" id="nc">Fechar</button>`;
+ sh.innerHTML=h;
+ $("#nc").onclick=closeSheet;
+ sh.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{const [a,k]=e.dataset.go.split(":");closeSheet();
+  if(a=="agenda"){const n=new Date();cur={y:n.getFullYear(),m:n.getMonth()}}
+  go(a);if(a=="agenda")sel=hojeD();if(a=="chat"){conv=k;vChat()}});
+ sh.classList.add("open");$("#bd").classList.add("open");marcaVistas();
+}
 let hf="todas";
 const dur=t=>{if(!t.iniciada_em||!t.concluida_em)return"—";const s=Math.max(0,Math.round((new Date(t.concluida_em)-new Date(t.iniciada_em))/1e3)),h=s/3600|0,m=s%3600/60|0;return h?`${h}h ${p2(m)}min`:`${m}min ${p2(s%60)}s`};
 const brl=v=>"R$ "+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2});
@@ -395,7 +434,7 @@ function onMsg(m){
  if(tab=="chat"&&conv==k){addMsg(m);lerK(k);return}
  if(m.user_id==me.id)return;
  badges();
- if(tab=="chat"&&conv==null)vChatList();else toast("💬 "+(k=="g"?"Grupo · ":"")+(names[m.user_id]||"Mensagem")+": "+m.texto.slice(0,60));
+ if(bellOpen())notifSheet();if(tab=="chat"&&conv==null)vChatList();else toast("💬 "+(k=="g"?"Grupo · ":"")+(names[m.user_id]||"Mensagem")+": "+m.texto.slice(0,60));
 }
 const fmtT=iso=>{const d=new Date(iso);return d.toDateString()==new Date().toDateString()?hhmm(iso):d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})};
 function vChat(){conv==null?vChatList():vConv()}
