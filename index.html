@@ -2,14 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Manutenção</title>
+<title>ZooApp</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Manutenção">
+<meta name="apple-mobile-web-app-title" content="ZooApp">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -125,7 +125,7 @@ function msgView(t,p){
 }
 function authView(err=""){
  const up=mode=="up";
- app.innerHTML=`<div class="center"><h1 style="margin:0">Manutenção</h1><p class="mut">Agenda da equipe</p>
+ app.innerHTML=`<div class="center"><h1 style="margin:0">ZooApp</h1><p class="mut">Agenda da equipe</p>
  <form id="f">${up?'<input class="in" id="n" placeholder="Seu nome" required autocomplete="name">':''}
  <input class="in" id="e" type="email" placeholder="E-mail" required autocomplete="email">
  <input class="in" id="p" type="password" placeholder="Senha (mínimo 6 caracteres)" required minlength="6" autocomplete="${up?"new-password":"current-password"}">
