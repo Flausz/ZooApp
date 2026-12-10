@@ -305,13 +305,28 @@ function drawT(){
  document.querySelectorAll("[data-td]").forEach(b=>b.onclick=async()=>{await sb.from("tarefas_dia").delete().eq("id",b.dataset.td);vTarefas(1)});
  on("#ta",async()=>{const t=$("#ti").value.trim();if(!t)return $("#ti").focus();const {error}=await sb.from("tarefas_dia").insert({dia:tdia,titulo:t});if(error)return alert(error.message);vTarefas(1)});
  on("#tr",async()=>{const {error}=await sb.rpc("reabrir_dia",{p_dia:tdia});if(error)return alert(error.message);vTarefas(1)});
- on("#tf",fixasSheet);wire();
+ on("#tf",()=>{fx={id:null,dias:[1,2,3,4,5]};fixasSheet()});wire();
 }
+let fx={id:null,dias:[1,2,3,4,5]};
+const DN=["","seg","ter","qua","qui","sex","sáb","dom"];
+const diasTxt=a=>{const o=[...a].sort((p,q)=>p-q),x=o.join();return x=="1,2,3,4,5,6"?"Seg a sáb":x=="1,2,3,4,5"?"Seg a sex":o.map(d=>DN[d]).join(", ")};
 async function fixasSheet(){
  sel=null;form=false;const sh=$("#sh");
  const {data=[]}=await sb.from("tarefas_fixas").select("*").eq("ativa",true).order("criado_em");
- sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Tarefas fixas</h3><p class="mut" style="margin-top:-8px">Aparecem todos os dias.</p>${data.map(f=>`<div class="mn row"><span>${esc(f.titulo)}</span><button class="btn s r" data-fx="${f.id}">Remover</button></div>`).join("")||'<p class="mut">Nenhuma ainda.</p>'}<input class="in" id="fi2" placeholder="Nova tarefa fixa"><button class="btn" id="fa">Adicionar tarefa fixa</button><p></p><button class="btn g" id="fc">Fechar</button>`;
- $("#fa").onclick=async()=>{const t=$("#fi2").value.trim();if(!t)return $("#fi2").focus();const {error}=await sb.rpc("criar_tarefa_fixa",{p_titulo:t});if(error)return alert(error.message);fixasSheet();vTarefas(1)};
+ const ed=data.find(f=>f.id==fx.id);if(!ed)fx.id=null;
+ sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Tarefas fixas</h3><p class="mut" style="margin-top:-8px">Aparecem automaticamente nos dias escolhidos.</p>`+
+ (data.map(f=>`<div class="mn row"><div><b>${esc(f.titulo)}</b><div class="mut">${diasTxt(f.dias)}</div></div><span><button class="btn s g" data-fe="${f.id}">Editar</button> <button class="btn s r" data-fx="${f.id}">Remover</button></span></div>`).join("")||'<p class="mut">Nenhuma ainda.</p>')+
+ `<h4>${ed?"Editar tarefa":"Nova tarefa fixa"}</h4>`+
+ (ed?`<input class="in" id="fi2" value="${esc(ed.titulo)}">`:`<textarea class="in" id="fi2" rows="3" placeholder="Uma tarefa por linha. Ex.:&#10;Varrer o chão&#10;Tirar o lixo" style="resize:none"></textarea>`)+
+ `<p class="mut" style="margin:0 0 6px">Repetir em:</p><div class="seg">${[1,2,3,4,5,6].map(d=>`<button data-dd="${d}" class="${fx.dias.includes(d)?"on":""}">${DN[d]}</button>`).join("")}</div><div class="row" style="justify-content:flex-start;margin-bottom:10px"><button class="btn s g" id="d5">Seg a sex</button><button class="btn s g" id="d6">Seg a sáb</button></div><button class="btn" id="fa">${ed?"Salvar":"Adicionar"}</button>${ed?'<p></p><button class="btn g" id="fcn">Cancelar edição</button>':""}<p></p><button class="btn g" id="fc">Fechar</button>`;
+ const marca=()=>sh.querySelectorAll("[data-dd]").forEach(b=>b.classList.toggle("on",fx.dias.includes(+b.dataset.dd)));
+ sh.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{const d=+b.dataset.dd;fx.dias=fx.dias.includes(d)?fx.dias.filter(x=>x!=d):[...fx.dias,d];marca()});
+ $("#d5").onclick=()=>{fx.dias=[1,2,3,4,5];marca()};$("#d6").onclick=()=>{fx.dias=[1,2,3,4,5,6];marca()};
+ $("#fa").onclick=async()=>{const v=$("#fi2").value;if(!v.trim())return $("#fi2").focus();if(!fx.dias.length)return alert("Escolha pelo menos um dia da semana.");
+  const {error}=ed?await sb.rpc("editar_tarefa_fixa",{mid:ed.id,p_titulo:v.trim(),p_dias:fx.dias}):await sb.rpc("criar_tarefas_fixas",{p_titulos:v.split("\n").map(x=>x.trim()).filter(Boolean),p_dias:fx.dias});
+  if(error)return alert(error.message);fx={id:null,dias:[1,2,3,4,5]};fixasSheet();vTarefas(1)};
+ sh.querySelectorAll("[data-fe]").forEach(b=>b.onclick=()=>{const f=data.find(x=>x.id==b.dataset.fe);fx={id:f.id,dias:[...f.dias]};fixasSheet()});
+ if(ed)$("#fcn").onclick=()=>{fx={id:null,dias:[1,2,3,4,5]};fixasSheet()};
  sh.querySelectorAll("[data-fx]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover esta tarefa fixa? Ela deixa de aparecer a partir de hoje."))return;const {error}=await sb.rpc("remover_tarefa_fixa",{mid:b.dataset.fx});if(error)return alert(error.message);fixasSheet();vTarefas(1)});
  $("#fc").onclick=closeSheet;sh.classList.add("open");$("#bd").classList.add("open");
 }
