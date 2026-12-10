@@ -27,7 +27,7 @@ main.chat{padding:0;display:flex;flex-direction:column;overflow:hidden}
 main.a>*{animation:fi .26s both}
 @keyframes fi{from{opacity:0;transform:translate3d(0,8px,0)}}
 nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;position:relative;background:none;border:0;padding:8px 2px;color:var(--mut);font-size:12px}
+nav button{flex:1;position:relative;background:none;border:0;padding:8px 0;color:var(--mut);font-size:11px}
 nav button span{display:block;font-size:21px}
 nav button.on{color:var(--pri);font-weight:700}
 .bg{position:absolute;top:3px;left:calc(50% + 6px);background:var(--bad);color:#fff;font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;line-height:18px;text-align:center;display:none}
@@ -76,6 +76,10 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+.tk{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:8px}
+.cb{width:28px;height:28px;border-radius:50%;border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none;transition:background .15s,border-color .15s}
+.tk.on .cb{background:var(--pri);border-color:var(--pri)}.tk.on .tt{text-decoration:line-through;color:var(--mut)}
+.prog{height:8px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pri);transform-origin:left;transition:transform .3s}
 #av{padding:0;background:none}
 .ava{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--soft);color:var(--pri);font-weight:700;overflow:hidden;flex:none;vertical-align:middle}
 .ava img{width:100%;height:100%;object-fit:cover}
@@ -122,7 +126,7 @@ async function start(){
  if(!me.aprovado) return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.");
  await loadPeople();shell();live();pend();
 }
-function out(){sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut().then(()=>{mode="in";tab="agenda";start()})}
+function out(){sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
 function msgView(t,p){
  app.innerHTML=`<div class="center"><h1>${t}</h1><p class="mut">${p}</p><button class="btn" id="v">Verificar de novo</button><p></p><button class="btn g" id="x">Sair</button></div>`;
  $("#v").onclick=start;$("#x").onclick=out;
@@ -145,18 +149,18 @@ function authView(err=""){
   start()};
 }
 function shell(){
- const tabs=[["agenda","📅","Agenda"],["pedidos","📦","Pedidos"],["chat","💬","Chat"],["hist","🕘","Histórico"],...(isAdm()?[["pessoas","👥","Pessoas"]]:[])];
+ const tabs=[["agenda","📅","Agenda"],["tarefas","✅","Afazeres"],["pedidos","📦","Pedidos"],["chat","💬","Chat"],["hist","🕘","Histórico"],...(isAdm()?[["pessoas","👥","Pessoas"]]:[])];
  app.innerHTML=`<header><div><b>Olá, ${esc((me.nome||"").split(" ")[0])}</b>${isAdm()?"<small>Administrador</small>":""}</div><button id="av">${avaF(me.nome,me.foto,40)}</button></header><main id="m"></main><nav>${tabs.map(([k,i,l])=>`<button data-k="${k}"><span>${i}</span>${l}<em class="bg" id="bg-${k}"></em></button>`).join("")}</nav>`;
  $("#av").onclick=perfil;
  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.k));
  go(tab);
 }
 function go(k){
- tab=k;sel=null;closeSheet();anim=true;sig="";
+ tab=k;sel=null;closeSheet();anim=true;sig="";tsig="";if(k=="tarefas")tdia=null;
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));
  const m=$("#m");m.className=k=="chat"?"chat":"a";m.scrollTop=0;setTimeout(()=>m.classList.remove("a"),320);
  if(k=="chat")unread=0;badges();
- ({agenda:load,pedidos:vPedidos,chat:vChat,hist:vHist,pessoas:vPessoas})[k]();
+ ({agenda:load,pedidos:vPedidos,chat:vChat,hist:vHist,tarefas:vTarefas,pessoas:vPessoas})[k]();
 }
 function badges(){const c=$("#bg-chat"),p=$("#bg-pedidos");if(c)c.textContent=unread||"";if(p)p.textContent=npend||""}
 async function pend(){const {count}=await sb.from("pedidos").select("id",{count:"exact",head:true}).eq("status","pedido");npend=count||0;badges()}
@@ -171,6 +175,9 @@ function live(){if(ch)return;ch=sb.channel("rt")
   if(p.eventType=="INSERT"&&p.new.user_id!=me.id)toast("📦 Novo pedido: "+p.new.item);
   if(p.eventType=="UPDATE"&&p.new.status=="separado"&&p.new.user_id==me.id)toast("✅ Material separado: "+p.new.item);
   pend();if(tab=="pedidos"&&!dragging)vPedidos()})
+ .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_dia"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
+ .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
+ .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_fixas"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
  .subscribe()}
 
 async function load(){
@@ -249,12 +256,52 @@ function wire(){document.querySelectorAll(".sl").forEach(s=>{
  h.onpointerdown=e=>{dragging=true;x0=e.clientX;x=0;max=s.clientWidth-h.clientWidth-8;h.setPointerCapture(e.pointerId);h.style.transition="none"};
  h.onpointermove=e=>{if(!dragging)return;x=Math.max(0,Math.min(max,e.clientX-x0));h.style.transform=`translate3d(${x}px,0,0)`;s.style.setProperty("--p",(x+22)/s.clientWidth)};
  const end=async()=>{if(!dragging)return;h.style.transition="";
-  if(x>max*.85){h.style.transform=`translate3d(${max}px,0,0)`;s.style.setProperty("--p",1);const {error}=await sb.rpc(s.dataset.a,{mid:s.dataset.id});dragging=false;if(error)alert(error.message);sig="";tab=="agenda"?load():vPedidos();pend()}
+  if(x>max*.85){h.style.transform=`translate3d(${max}px,0,0)`;s.style.setProperty("--p",1);const {error}=await sb.rpc(s.dataset.a,{mid:s.dataset.id});dragging=false;if(error)alert(error.message);sig="";tab=="agenda"?load():tab=="tarefas"?(tsig="",vTarefas()):vPedidos();pend()}
   else{dragging=false;h.style.transform="";s.style.setProperty("--p",0)}};
  h.onpointerup=end;h.onpointercancel=end})}
 function tk(){document.querySelectorAll("[data-t]").forEach(e=>{const s=Math.max(0,Math.floor((Date.now()-new Date(e.dataset.t))/1e3));e.textContent=[s/3600|0,s%3600/60|0,s%60].map(p2).join(":")})}
 setInterval(tk,1000);
 
+let tdia=null,tsig="",td={rows:[],fin:null};
+const hojeD=()=>{const n=new Date();return key(n.getFullYear(),n.getMonth(),n.getDate())};
+const addD=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return key(x.getFullYear(),x.getMonth(),x.getDate())};
+const okDay=(d,n=1)=>{let x=d;while(new Date(x+"T12:00:00").getDay()==0)x=addD(x,n);return x};
+async function vTarefas(force){
+ tdia=tdia||okDay(hojeD());
+ await sb.rpc("abrir_dia",{p_dia:tdia});
+ const [{data:rows=[]},{data:fin}]=await Promise.all([sb.from("tarefas_dia").select("*").eq("dia",tdia).order("criado_em").order("titulo"),sb.from("dias_finalizados").select("*").eq("dia",tdia).maybeSingle()]);
+ if(tab!="tarefas")return;
+ const sg=JSON.stringify([tdia,rows,fin]);if(sg==tsig&&!force)return;tsig=sg;
+ td={rows,fin};drawT();
+}
+function drawT(){
+ const {rows,fin}=td,n=rows.length,ok=rows.filter(r=>r.feito).length,all=n>0&&ok==n;
+ const tit=new Date(tdia+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+ $("#m").innerHTML=`<div class="mh"><button id="tp">‹</button><div style="text-align:center"><h2 style="font-size:17px">${esc(tit)}</h2>${tdia==hojeD()?'<span class="mut">Hoje</span>':""}</div><button id="tn">›</button></div>
+ <div class="box"><div class="row"><b>${ok} de ${n} feitas</b>${fin?'<span class="tag ok">Finalizado</span>':""}</div><div class="prog"><i style="transform:scaleX(${n?ok/n:0})"></i></div></div>`+
+ (rows.map(r=>`<div class="tk ${r.feito?"on":""}" data-tk="${r.id}"><span class="cb">${r.feito?"✓":""}</span><div style="flex:1"><div class="tt">${esc(r.titulo)}</div><div class="mut">${r.fixa_id?"Fixa":"Só neste dia"}${r.feito?` · ${esc(names[r.feito_por]||"—")} às ${hhmm(r.feito_em)}`:""}</div></div>${!r.fixa_id&&!fin?`<button class="btn s r" data-td="${r.id}">✕</button>`:""}</div>`).join("")||'<p class="mut" style="text-align:center;margin:20px 0">Nenhuma tarefa neste dia.</p>')+
+ (fin?`<div class="box" style="margin-top:12px"><b>✅ Dia finalizado</b><div class="mut">por ${esc(names[fin.finalizado_por]||"—")} às ${hhmm(fin.finalizado_em)}</div>${isAdm()?'<button class="btn s g" id="tr" style="margin-top:8px">Reabrir dia</button>':""}</div>`
+  :`<div class="box" style="margin-top:12px"><input class="in" id="ti" placeholder="Nova tarefa só para este dia"><button class="btn" id="ta">Adicionar</button></div>`+(all?sl(tdia,"Arraste para finalizar o dia","finalizar_dia"):`<p class="mut" style="text-align:center;margin-top:14px">Marque todas as tarefas para poder finalizar o dia.</p>`))+
+ (isAdm()?'<p></p><button class="btn g" id="tf">Gerenciar tarefas fixas</button>':"");
+ const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+ on("#tp",()=>{tdia=okDay(addD(tdia,-1),-1);vTarefas(1)});on("#tn",()=>{tdia=okDay(addD(tdia,1),1);vTarefas(1)});
+ document.querySelectorAll("[data-tk]").forEach(e=>e.onclick=async ev=>{if(fin||ev.target.closest("button"))return;
+  const r=td.rows.find(x=>x.id==e.dataset.tk);r.feito=!r.feito;r.feito_por=r.feito?me.id:null;r.feito_em=r.feito?new Date().toISOString():null;
+  tsig=JSON.stringify([tdia,td.rows,td.fin]);drawT();
+  const {error}=await sb.rpc("marcar_tarefa",{mid:r.id,p_feito:r.feito});if(error){alert(error.message);vTarefas(1)}});
+ document.querySelectorAll("[data-td]").forEach(b=>b.onclick=async()=>{await sb.from("tarefas_dia").delete().eq("id",b.dataset.td);vTarefas(1)});
+ on("#ta",async()=>{const t=$("#ti").value.trim();if(!t)return $("#ti").focus();const {error}=await sb.from("tarefas_dia").insert({dia:tdia,titulo:t});if(error)return alert(error.message);vTarefas(1)});
+ on("#tr",async()=>{const {error}=await sb.rpc("reabrir_dia",{p_dia:tdia});if(error)return alert(error.message);vTarefas(1)});
+ on("#tf",fixasSheet);wire();
+}
+async function fixasSheet(){
+ sel=null;form=false;const sh=$("#sh");
+ const {data=[]}=await sb.from("tarefas_fixas").select("*").eq("ativa",true).order("criado_em");
+ sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Tarefas fixas</h3><p class="mut" style="margin-top:-8px">Aparecem todos os dias.</p>${data.map(f=>`<div class="mn row"><span>${esc(f.titulo)}</span><button class="btn s r" data-fx="${f.id}">Remover</button></div>`).join("")||'<p class="mut">Nenhuma ainda.</p>'}<input class="in" id="fi2" placeholder="Nova tarefa fixa"><button class="btn" id="fa">Adicionar tarefa fixa</button><p></p><button class="btn g" id="fc">Fechar</button>`;
+ $("#fa").onclick=async()=>{const t=$("#fi2").value.trim();if(!t)return $("#fi2").focus();const {error}=await sb.rpc("criar_tarefa_fixa",{p_titulo:t});if(error)return alert(error.message);fixasSheet();vTarefas(1)};
+ sh.querySelectorAll("[data-fx]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover esta tarefa fixa? Ela deixa de aparecer a partir de hoje."))return;const {error}=await sb.rpc("remover_tarefa_fixa",{mid:b.dataset.fx});if(error)return alert(error.message);fixasSheet();vTarefas(1)});
+ $("#fc").onclick=closeSheet;sh.classList.add("open");$("#bd").classList.add("open");
+}
 let hf="todas";
 const dur=t=>{if(!t.iniciada_em||!t.concluida_em)return"—";const s=Math.max(0,Math.round((new Date(t.concluida_em)-new Date(t.iniciada_em))/1e3)),h=s/3600|0,m=s%3600/60|0;return h?`${h}h ${p2(m)}min`:`${m}min ${p2(s%60)}s`};
 const brl=v=>"R$ "+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2});
