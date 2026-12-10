@@ -274,6 +274,22 @@ function pagSheet(t){
  $("#ps").onclick=()=>salva(true);if(t.pago)$("#pn").onclick=()=>salva(false);$("#pc").onclick=closeSheet;
  sh.classList.add("open");$("#bd").classList.add("open");
 }
+function pessoaSheet(p,st){
+ sel=null;form=false;const sh=$("#sh"),o=st[p.id]||{n:0,run:0},eu=p.id==me.id,adm=p.role=="admin";
+ sh.innerHTML=`<div class="grab"></div><div style="text-align:center">${avaF(p.nome,p.foto,96)}<h3 style="margin:10px 0 2px;text-transform:none">${esc(p.nome)}</h3><p class="mut" style="margin:0 0 6px">${adm?"Administrador":p.aprovado?"Equipe":"Aguardando aprovação"}</p>${p.aprovado?`<div class="pl" style="justify-content:center;gap:6px;margin-bottom:14px"><span class="tag pm">${o.n} ${o.n==1?"manutenção":"manutenções"}</span>${o.run?'<span class="tag on2">● Em manutenção agora</span>':'<span class="tag fr">Livre</span>'}</div>`:'<div style="height:10px"></div>'}</div>`+
+  (p.aprovado?"":'<button class="btn" id="pa">Aprovar</button><p></p>')+
+  (adm?"":'<button class="btn" id="pr">Tornar administrador</button><p></p>')+
+  (adm&&!eu?'<button class="btn g" id="pd">Remover cargo de administrador</button><p></p>':"")+
+  (eu?"":'<button class="btn r" id="px">Remover pessoa</button><p></p>')+'<button class="btn g" id="pc">Fechar</button>';
+ const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+ const fim=async r=>{if(r.error)return alert(r.error.message);closeSheet();await loadPeople();vPessoas()};
+ on("#pa",async()=>fim(await sb.from("profiles").update({aprovado:true}).eq("id",p.id)));
+ on("#pr",async()=>{if(confirm(`Tornar ${p.nome} administrador?\n\nAdministradores aprovam e removem pessoas e podem promover outros administradores.`))fim(await sb.from("profiles").update({role:"admin",aprovado:true}).eq("id",p.id))});
+ on("#pd",async()=>{if(confirm(`Remover o cargo de administrador de ${p.nome}?`))fim(await sb.from("profiles").update({role:"funcionario"}).eq("id",p.id))});
+ on("#px",async()=>{if(confirm(`Remover ${p.nome}?`))fim(await sb.from("profiles").delete().eq("id",p.id))});
+ on("#pc",closeSheet);
+ sh.classList.add("open");$("#bd").classList.add("open");
+}
 async function vPedidos(){
  const {data=[]}=await sb.from("pedidos").select("*").order("criado_em",{ascending:false}).limit(40);
  if(tab!="pedidos")return;
@@ -296,9 +312,10 @@ async function vChat(){
 async function vPessoas(){
  const [{data=[]},{data:ms=[]}]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status").neq("status","concluida")]);const st={};ms.forEach(t=>{const o=st[t.user_id]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++});
  if(tab!="pessoas")return;
- $("#m").innerHTML=data.map(p=>`<div class="mn row"><div style="display:flex;gap:10px;align-items:center">${avaF(p.nome,p.foto,44)}<div><b>${esc(p.nome)}</b><div class="mut">${p.aprovado?(p.role=="admin"?"Administrador":"Aprovado"):"Aguardando aprovação"}</div>${p.aprovado?(()=>{const o=st[p.id]||{n:0,run:0};return `<div class="pl" style="margin-top:6px;gap:6px"><span class="tag pm">${o.n} ${o.n==1?"manutenção":"manutenções"}</span>${o.run?'<span class="tag on2">● Em manutenção agora</span>':'<span class="tag fr">Livre</span>'}</div>`})():""}</div></div>${p.id==me.id?"":`<div>${p.aprovado?"":`<button class="btn s" data-a="${p.id}">Aprovar</button> `}<button class="btn s r" data-r="${p.id}">Remover</button></div>`}</div>`).join("");
+ $("#m").innerHTML=data.map(p=>`<div class="mn row" data-pp="${p.id}" style="cursor:pointer"><div style="display:flex;gap:10px;align-items:center">${avaF(p.nome,p.foto,44)}<div><b>${esc(p.nome)}</b><div class="mut">${p.aprovado?(p.role=="admin"?"Administrador":"Aprovado"):"Aguardando aprovação"}</div>${p.aprovado?(()=>{const o=st[p.id]||{n:0,run:0};return `<div class="pl" style="margin-top:6px;gap:6px"><span class="tag pm">${o.n} ${o.n==1?"manutenção":"manutenções"}</span>${o.run?'<span class="tag on2">● Em manutenção agora</span>':'<span class="tag fr">Livre</span>'}</div>`})():""}</div></div>${p.id==me.id?"":`<div>${p.aprovado?"":`<button class="btn s" data-a="${p.id}">Aprovar</button> `}<button class="btn s r" data-r="${p.id}">Remover</button></div>`}</div>`).join("");
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{await sb.from("profiles").update({aprovado:true}).eq("id",b.dataset.a);await loadPeople();vPessoas()});
  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(confirm("Remover esta pessoa?")){await sb.from("profiles").delete().eq("id",b.dataset.r);await loadPeople();vPessoas()}});
+ document.querySelectorAll("[data-pp]").forEach(c=>c.onclick=e=>{if(e.target.closest("button"))return;pessoaSheet(data.find(x=>x.id==c.dataset.pp),st)});
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){
