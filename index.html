@@ -205,14 +205,14 @@ async function load(){
  if(tab!="agenda")return;
  const s=JSON.stringify(data);if(s==sig&&!anim)return;sig=s;
  by={};data.forEach(t=>(by[t.dia]??=[]).push(t));agC[cur.y+"-"+cur.m]=data;
- drawCal();drawSheet();anim=false;
+ drawCal();drawSheet(1);anim=false;
 }
 function drawCal(){
  const {y,m}=cur,last=new Date(y,m+1,0).getDate();let c="",first=true;
  for(let d=1;d<=last;d++){
   const w=(new Date(y,m,d).getDay()+6)%7;if(w==6)continue;
   if(first){c+="<span></span>".repeat(w);first=false}
-  const k=key(y,m,d),a=by[k]||[],mn=a.filter(t=>t.periodo=="manha").length,tr=a.length-mn;
+  const k=key(y,m,d),a=by[k]||[],mn=a.filter(t=>t.periodo!="tarde").length,tr=a.filter(t=>t.periodo!="manha").length;
   c+=`<button class="d ${k==hoje?"hoje":""} ${a.some(t=>t.user_id==me.id)?"me":""}" data-d="${k}"><b>${d}</b><span class="pl">${mn?`<i class="pm">☀ ${mn}</i>`:""}${tr?`<i class="pt">☾ ${tr}</i>`:""}</span></button>`;
  }
  const mt=new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
@@ -223,23 +223,23 @@ function drawCal(){
 }
 function closeSheet(){const e=$("#sh");e.classList.remove("open");delete e.dataset.k;$("#bd").classList.remove("open")}
 $("#bd").onclick=()=>{sel=null;form=false;closeSheet()};
-function drawSheet(){
- if(!sel)return;const sh=$("#sh");
+function drawSheet(auto){
+ if(!sel)return;if(auto&&form)return;const sh=$("#sh");
  if(form){
   const f=form,ed=!!f.id;let per=f.periodo||"manha";
-  sh.innerHTML=`<div class="grab"></div><h3>${ed?"Editar manutenção":"Nova manutenção"}</h3><div class="seg"><button data-p="manha" class="${per=="manha"?"on":""}">☀ Manhã</button><button data-p="tarde" class="${per=="tarde"?"on":""}">☾ Tarde</button></div><input class="in" id="t" placeholder="O que precisa ser feito?" value="${esc(f.titulo||"")}"><input class="in" id="o" placeholder="Detalhes (opcional)" value="${esc(f.descricao||"")}"><input class="in" id="fd" type="date" value="${f.dia||sel}"><select class="in" id="u">${people.map(p=>`<option value="${p.id}" ${p.id==(f.user_id||me.id)?"selected":""}>${esc(p.nome)}</option>`).join("")}</select><input class="in" id="ve" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor estimado (R$)" value="${f.valor_estimado??""}"><label class="chk"><input type="checkbox" id="pg" ${f.pago?"checked":""}> Já está pago</label><div id="pz" style="display:${f.pago?"block":"none"}"><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${f.valor??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==f.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select></div>${ed?"":`<label class="chk"><input type="checkbox" id="rc"> Repetir esta manutenção</label><div id="rz" style="display:none"><select class="in" id="rf"><option value="m">Todo mês, no mesmo dia</option><option value="s">Toda semana</option></select><p class="mut" style="margin:0 0 4px">Quantas vezes no total (2 a 24):</p><input class="in" id="rn" type="number" min="2" max="24" value="6" inputmode="numeric"><p class="mut" id="rh"></p></div>`}<button class="btn" id="sv">Salvar</button><p></p><button class="btn g" id="bk">Voltar</button>`;
+  sh.innerHTML=`<div class="grab"></div><h3>${ed?"Editar manutenção":"Nova manutenção"}</h3><div class="seg"><button data-p="manha" class="${per=="manha"?"on":""}">☀ Manhã</button><button data-p="tarde" class="${per=="tarde"?"on":""}">☾ Tarde</button><button data-p="dia" class="${per=="dia"?"on":""}">☀☾ Dia todo</button></div><input class="in" id="t" placeholder="O que precisa ser feito?" value="${esc(f.titulo||"")}"><input class="in" id="cl" placeholder="Nome do cliente (opcional)" value="${esc(f.cliente||"")}"><input class="in" id="o" placeholder="Detalhes (opcional)" value="${esc(f.descricao||"")}"><input class="in" id="fd" type="date" value="${f.dia||sel}"><select class="in" id="u">${people.map(p=>`<option value="${p.id}" ${p.id==(f.user_id||me.id)?"selected":""}>${esc(p.nome)}</option>`).join("")}</select><div ${isAdm()?"":"hidden"}><input class="in" id="ve" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor estimado (R$)" value="${f.valor_estimado??""}"><label class="chk"><input type="checkbox" id="pg" ${f.pago?"checked":""}> Já está pago</label><div id="pz" style="display:${f.pago?"block":"none"}"><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${f.valor??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==f.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select></div></div>${ed?"":`<label class="chk"><input type="checkbox" id="rc"> Repetir esta manutenção</label><div id="rz" style="display:none"><select class="in" id="rf"><option value="m">Todo mês, no mesmo dia</option><option value="s">Toda semana</option></select><p class="mut" style="margin:0 0 4px">Quantas vezes no total (2 a 24):</p><input class="in" id="rn" type="number" min="2" max="24" value="6" inputmode="numeric"><p class="mut" id="rh"></p></div>`}<button class="btn" id="sv">Salvar</button><p></p><button class="btn g" id="bk">Voltar</button>`;
   sh.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{per=b.dataset.p;sh.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x==b))});
   $("#bk").onclick=()=>{form=false;drawSheet()};
   $("#pg").onchange=()=>{$("#pz").style.display=$("#pg").checked?"block":"none";if($("#pg").checked&&$("#vl").value==="")$("#vl").value=$("#ve").value};if(!ed){const up=()=>{const c=$("#rc").checked;$("#rz").style.display=c?"block":"none";if(!c)return;const n=Math.max(2,Math.min(24,+$("#rn").value||6)),ds=datas($("#fd").value||sel,$("#rf").value,n);$("#rh").textContent=`Serão criadas ${n} manutenções: ${ds.slice(0,4).map(x=>x.slice(8)+"/"+x.slice(5,7)).join(", ")}${n>4?"…":""}. Se cair num domingo, passa para segunda.`};["#rc","#rf","#rn","#fd"].forEach(i=>{$(i).oninput=up;$(i).onchange=up});up()}
   $("#sv").onclick=async()=>{const t=$("#t").value.trim();if(!t)return $("#t").focus();$("#sv").disabled=true;$("#sv").textContent="Salvando…";
-   const v={titulo:t,descricao:$("#o").value.trim()||null,dia:$("#fd").value,periodo:per,user_id:$("#u").value,pago:$("#pg").checked,valor:$("#pg").checked&&$("#vl").value!==""?+$("#vl").value:null,forma_pagamento:$("#pg").checked?$("#fp").value:null,valor_estimado:$("#ve").value!==""?+$("#ve").value:null};const rp=!ed&&$("#rc").checked,n=Math.max(2,Math.min(24,+$("#rn").value||6));
-   const {error,data:ins}=ed?await sb.rpc("editar_manutencao",{mid:f.id,p_titulo:v.titulo,p_descricao:v.descricao,p_dia:v.dia,p_periodo:v.periodo,p_user:v.user_id,p_pago:v.pago,p_valor:v.valor,p_forma:v.forma_pagamento,p_estimado:v.valor_estimado}):await sb.from("manutencoes").insert(rp?(()=>{const sid=crypto.randomUUID();return datas(v.dia,$("#rf").value,n).map(d=>({...v,dia:d,serie_id:sid}))})():v).select();
+   const v={titulo:t,descricao:$("#o").value.trim()||null,dia:$("#fd").value,periodo:per,user_id:$("#u").value,cliente:$("#cl").value.trim()||null,pago:$("#pg").checked,valor:$("#pg").checked&&$("#vl").value!==""?+$("#vl").value:null,forma_pagamento:$("#pg").checked?$("#fp").value:null,valor_estimado:$("#ve").value!==""?+$("#ve").value:null};const rp=!ed&&$("#rc").checked,n=ed?0:Math.max(2,Math.min(24,+$("#rn").value||6));
+   const {error,data:ins}=ed?await sb.rpc("editar_manutencao",{mid:f.id,p_titulo:v.titulo,p_descricao:v.descricao,p_dia:v.dia,p_periodo:v.periodo,p_user:v.user_id,p_pago:v.pago,p_valor:v.valor,p_forma:v.forma_pagamento,p_estimado:v.valor_estimado,p_cliente:v.cliente}):await sb.from("manutencoes").insert(rp?(()=>{const sid=crypto.randomUUID();return datas(v.dia,$("#rf").value,n).map(d=>({...v,dia:d,serie_id:sid}))})():v).select();
    if(error){alert(error.message);return drawSheet()}(ins||[]).forEach(t=>{if(t.dia.slice(0,7)==key(cur.y,cur.m,1).slice(0,7))(by[t.dia]??=[]).push(t)});form=false;drawCal();drawSheet();sig="";load()};
  }else{
-  const a=(by[sel]||[]).slice().sort((x,y)=>x.periodo<y.periodo?1:-1);
+  const a=(by[sel]||[]).slice().sort((x,y)=>({dia:0,manha:1,tarde:2}[x.periodo]-{dia:0,manha:1,tarde:2}[y.periodo]));
   sh.innerHTML=`<div class="grab"></div><h3>${esc(fmtD(sel))}</h3>`+(a.length?a.map(t=>{
    const mine=t.user_id==me.id,run=t.status=="andamento",who=names[t.user_id]||"—";
-   return `<div class="mn"><div class="row hd"><span><span class="tag ${t.periodo=="manha"?"pm":"pt"}">${t.periodo=="manha"?"☀ Manhã":"☾ Tarde"}</span> <span class="tag ${t.pago?"ok":"no"}">${t.pago?"Pago":"Não pago"}</span>${t.serie_id?' <span class="tag pm">🔁</span>':""}</span><span><button class="btn s g" data-e="${t.id}">Editar</button>${run?"":` <button class="btn s r" data-x="${t.id}">Excluir</button>`}</span></div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut" style="display:flex;align-items:center;gap:6px">Responsável: ${ava(t.user_id,22)} ${esc(who)}</div>${t.valor_estimado!=null?`<div class="mut">Estimado: ${brl(t.valor_estimado)}</div>`:""}${t.pago&&(t.valor!=null||t.forma_pagamento)?`<div class="mut">Pago: ${t.valor!=null?"R$ "+Number(t.valor).toLocaleString("pt-BR",{minimumFractionDigits:2}):""}${t.valor!=null&&t.forma_pagamento?" · ":""}${esc(t.forma_pagamento||"")}</div>`:""}${run?`<div class="tm" data-t="${t.iniciada_em}">00:00:00</div>`:""}${mine?sl(t.id,run?"Arraste para finalizar":"Arraste para iniciar",run?"finalizar_manutencao":"iniciar_manutencao"):`<div class="mut">${run?"Em andamento":"Só"} ${run?"por":""} ${esc(who.split(" ")[0])}${run?"":" pode iniciar"}</div>`}</div>`}).join(""):`<p class="mut" style="text-align:center;margin:24px 0">Nenhuma manutenção neste dia.</p>`)+`<button class="btn" id="nm">Nova manutenção</button>`;
+   return `<div class="mn"><div class="row hd"><span><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span> ${finTag(t)}${t.serie_id?' <span class="tag pm">🔁</span>':""}</span><span><button class="btn s g" data-e="${t.id}">Editar</button>${run?"":` <button class="btn s r" data-x="${t.id}">Excluir</button>`}</span></div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.cliente?`<div class="mut">👤 ${esc(t.cliente)}</div>`:""}${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut" style="display:flex;align-items:center;gap:6px">Responsável: ${ava(t.user_id,22)} ${esc(who)}</div>${finLines(t)}${run?`<div class="tm" data-t="${t.iniciada_em}">00:00:00</div>`:""}${mine?sl(t.id,run?"Arraste para finalizar":"Arraste para iniciar",run?"finalizar_manutencao":"iniciar_manutencao"):`<div class="mut">${run?"Em andamento":"Só"} ${run?"por":""} ${esc(who.split(" ")[0])}${run?"":" pode iniciar"}</div>`}</div>`}).join(""):`<p class="mut" style="text-align:center;margin:24px 0">Nenhuma manutenção neste dia.</p>`)+`<button class="btn" id="nm">Nova manutenção</button>`;
   $("#nm").onclick=()=>{form={};drawSheet()};
   sh.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form=a.find(t=>t.id==b.dataset.e);drawSheet()});
   sh.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{const t=a.find(x=>x.id==b.dataset.x);
@@ -255,12 +255,12 @@ function redim(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.cre
 async function salvaFoto(d){const {error}=await sb.rpc("atualizar_foto",{p_foto:d});if(error)return alert(error.message);me.foto=d;fotos[me.id]=d;$("#av").innerHTML=avaF(me.nome,d,40);perfil()}
 function perfil(){
  sel=null;form=false;const sh=$("#sh");
- sh.innerHTML=`<div class="grab"></div><div style="text-align:center">${avaF(me.nome,me.foto,96)}<h3 style="margin:10px 0 2px;text-transform:none">${esc(me.nome)}</h3><p class="mut" style="margin:0 0 14px">${isAdm()?"Administrador":"Equipe"}</p></div><input type="file" id="fi" accept="image/*" hidden><button class="btn" id="tf">${me.foto?"Trocar foto":"Adicionar foto"}</button>${me.foto?'<p></p><button class="btn g" id="rf2">Remover foto</button>':""}<h4 style="margin:8px 0">Configurações</h4><div class="mn row" id="dm" style="cursor:pointer"><span>🌙 Modo escuro</span><span class="sw ${isDark()?"on":""}"><i></i></span></div><button class="btn r" id="sx">Sair da conta</button>`;
+ sh.innerHTML=`<div class="grab"></div><div style="text-align:center">${avaF(me.nome,me.foto,96)}<h3 style="margin:10px 0 2px;text-transform:none">${esc(me.nome)}</h3><p class="mut" style="margin:0 0 14px">${isAdm()?"Administrador":"Equipe"}</p></div><input type="file" id="fi" accept="image/*" hidden><button class="btn" id="tf">${me.foto?"Trocar foto":"Adicionar foto"}</button>${me.foto?'<p></p><button class="btn g" id="rf2">Remover foto</button>':""}<p></p><button class="btn g" id="cf2">⚙️ Configurações</button><p></p><button class="btn r" id="sx">Sair da conta</button>`;
  $("#tf").onclick=()=>$("#fi").click();
  $("#fi").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await salvaFoto(await redim(f))}catch(x){alert("Não consegui usar essa imagem. Tente outra.")}};
  if(me.foto)$("#rf2").onclick=()=>salvaFoto(null);
  $("#sx").onclick=()=>{if(confirm("Sair da conta?"))out()};
- $("#dm").onclick=()=>{setTheme(!isDark());$("#dm .sw").classList.toggle("on",isDark())};
+ $("#cf2").onclick=settingsSheet;
  sh.classList.add("open");$("#bd").classList.add("open");
 }
 const FORMAS=["Pix","Dinheiro","Cartão de débito","Cartão de crédito","Transferência","Boleto","Outro"];
@@ -343,7 +343,7 @@ const bellOpen=()=>{const e=$("#sh");return e.classList.contains("open")&&e.data
 async function notifRefresh(){
  if(!me)return;const h=hojeD();
  const [a,b,c]=await Promise.all([
-  sb.from("manutencoes").select("id,titulo,periodo,user_id,status").eq("dia",h).neq("status","concluida").order("periodo"),
+  sb.from("manutencoes").select("id,titulo,periodo,user_id,status,cliente").eq("dia",h).neq("status","concluida").order("periodo"),
   sb.from("pedidos").select("id,item,user_id,criado_em").eq("status","pedido").order("criado_em",{ascending:false}),
   sb.from("dias_finalizados").select("*").eq("dia",h).maybeSingle()]);
  nt={man:a.data||[],ped:b.data||[],fin:c.data||null};
@@ -362,7 +362,7 @@ function notifSheet(){
  if(ks.length){vazio=false;h+=sec("💬 Mensagens não lidas",ks.reduce((a,k)=>a+un[k].length,0))+ks.map(k=>{const l=un[k][un[k].length-1];return `<div class="mn cr" data-go="chat:${k}">${k=="g"?A("👥",20):ava(k,40)}<div class="grow"><div class="row"><b>${k=="g"?"Grupo geral":esc(names[k]||"—")}</b><em class="bg2">${un[k].length}</em></div><div class="mut ell">${k=="g"?esc((names[l.user_id]||"").split(" ")[0])+": ":""}${esc(l.texto)}</div></div></div>`}).join("")}
  if(nt.ped.length){vazio=false;h+=sec("📦 Pedidos pendentes",nt.ped.length)+nt.ped.map(p=>`<div class="mn cr" data-go="pedidos">${ava(p.user_id,40)}<div class="grow"><b>${esc(p.item)}</b><div class="mut">Pedido por ${esc(names[p.user_id]||"—")} às ${hhmm(p.criado_em)}</div></div></div>`).join("")}
  if(nt.man.length){vazio=false;const mm=[...nt.man].sort((a,b)=>(b.user_id==me.id)-(a.user_id==me.id));
-  h+=sec("📅 Manutenções de hoje",mm.length)+mm.map(t=>`<div class="mn cr" data-go="agenda">${ava(t.user_id,40)}<div class="grow"><div class="row"><b>${esc(t.titulo)}</b><span class="tag ${t.periodo=="manha"?"pm":"pt"}">${t.periodo=="manha"?"☀":"☾"}</span></div><div class="mut">${t.user_id==me.id?"Sua · ":""}${esc(names[t.user_id]||"—")}${t.status=="andamento"?" · em andamento":""}</div></div></div>`).join("")}
+  h+=sec("📅 Manutenções de hoje",mm.length)+mm.map(t=>`<div class="mn cr" data-go="agenda">${ava(t.user_id,40)}<div class="grow"><div class="row"><b>${esc(t.titulo)}</b><span class="tag ${perC(t.periodo)}">${perT(t.periodo,1)}</span></div><div class="mut">${t.cliente?esc(t.cliente)+" · ":""}${t.user_id==me.id?"Sua · ":""}${esc(names[t.user_id]||"—")}${t.status=="andamento"?" · em andamento":""}</div></div></div>`).join("")}
  if(vazio)h+=`<p class="mut" style="text-align:center;margin:30px 0">Tudo em dia 🎉<br>Nenhuma notificação por enquanto.</p>`;
  h+=`<button class="btn g" id="nc">Fechar</button>`;
  sh.innerHTML=h;
@@ -396,26 +396,57 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>{const o=st[t.user_id]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++});if(!pesD)pesD={data:a.data||[],st}}
 }
+const APP_V="1.9";
+const NOTAS=[
+ ["1.9","Manutenção de manhã e tarde juntas (“Dia todo”) e nome do cliente.|Valores e pagamentos só para administradores.|Confirmar o recebimento depois de concluir: o valor passa de estimado para recebido.|Administradores podem excluir manutenções concluídas do histórico.|Correção: não era possível editar uma manutenção já criada.|Correção: o formulário não perde o que você digitou quando outra pessoa altera algo.|O app atualiza ao voltar para ele, para funcionar bem em vários aparelhos.|Novo menu de Configurações, com modo escuro e estas notas."],
+ ["1.8","Histórico separado por mês, com totais.|Valor estimado da manutenção.|Aba Pessoas para todos."],
+ ["1.7","App mais rápido: telas já carregadas, pré-carregamento e ações instantâneas."],
+ ["1.6","Sino de notificações com manutenções do dia, mensagens, pedidos e afazeres."],
+ ["1.5","Chat privado e grupo geral.|Modo escuro.|Tarefas fixas em dias da semana escolhidos."],
+ ["1.4","Afazeres diários com checklist e finalização do dia."],
+ ["1.3","Foto de perfil.|Promover administradores pelo app.|Sair encerra só o aparelho atual."],
+ ["1.2","Manutenção recorrente.|Pago, valor e forma de pagamento.|Histórico de concluídas."],
+ ["1.1","Pedidos de material para a loja.|Chat."],
+ ["1.0","Agenda, arrastar para iniciar e finalizar, cronômetro e cadastro com aprovação."]];
+function settingsSheet(){
+ sel=null;form=false;const sh=$("#sh");
+ sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Configurações</h3><div class="mn row" id="dm" style="cursor:pointer"><span>🌙 Modo escuro</span><span class="sw ${isDark()?"on":""}"><i></i></span></div><div class="mn row" id="nt2" style="cursor:pointer"><span>🆕 Notas de atualização</span><span class="mut">v${APP_V} ›</span></div><button class="btn g" id="cb2">Voltar</button>`;
+ $("#dm").onclick=()=>{setTheme(!isDark());$("#dm .sw").classList.toggle("on",isDark())};
+ $("#nt2").onclick=notasSheet;$("#cb2").onclick=perfil;
+ sh.classList.add("open");$("#bd").classList.add("open");
+}
+function notasSheet(){
+ const sh=$("#sh");
+ sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Notas de atualização</h3>${NOTAS.map(([v,t])=>`<div class="mn"><b>Versão ${v}</b><ul style="margin:6px 0 0;padding-left:20px">${t.split("|").map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}<button class="btn g" id="cb3">Voltar</button>`;
+ $("#cb3").onclick=settingsSheet;
+}
+const perT=(p,c)=>p=="dia"?(c?"☀☾":"☀☾ Dia todo"):p=="manha"?(c?"☀":"☀ Manhã"):(c?"☾":"☾ Tarde");
+const perC=p=>p=="tarde"?"pt":"pm";
+const brl=v=>"R$ "+Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2});
+const finTag=t=>isAdm()?`<span class="tag ${t.pago?"ok":"no"}">${t.pago?"Pago":"Não pago"}</span>`:"";
+const finLines=t=>isAdm()?(t.valor_estimado!=null?`<div class="mut">Estimado: ${brl(t.valor_estimado)}</div>`:"")+(t.pago&&(t.valor!=null||t.forma_pagamento)?`<div class="mut">Pago: ${t.valor!=null?brl(t.valor):""}${t.valor!=null&&t.forma_pagamento?" · ":""}${esc(t.forma_pagamento||"")}</div>`:""):"";
 let hf="todas",hc={y:now.getFullYear(),m:now.getMonth()},histC={},hsig="";
 const hk=()=>hc.y+"-"+hc.m;
 const dur=t=>{if(!t.iniciada_em||!t.concluida_em)return"—";const s=Math.max(0,Math.round((new Date(t.concluida_em)-new Date(t.iniciada_em))/1e3)),h=s/3600|0,m=s%3600/60|0;return h?`${h}h ${p2(m)}min`:`${m}min ${p2(s%60)}s`};
-const brl=v=>"R$ "+Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2});
 async function fetchHist(y,m){const {data}=await sb.from("manutencoes").select("*").gte("dia",key(y,m,1)).lte("dia",key(y,m,new Date(y,m+1,0).getDate())).order("dia",{ascending:false});if(data)histC[y+"-"+m]=data;return data}
 async function vHist(){const d=await fetchHist(hc.y,hc.m);if(tab!="hist"||!d)return;const sg=hk()+JSON.stringify(d);if(sg==hsig)return;hsig=sg;drawHist()}
 function histNav(){hsig="";if(histC[hk()]){drawHist();hsig=hk()+JSON.stringify(histC[hk()])}vHist()}
 function drawHist(){
- const all=histC[hk()]||[],done=all.filter(t=>t.status=="concluida"),dev=done.filter(t=>!t.pago),ab=all.length-done.length;
- const sm=(a,f)=>a.reduce((x,t)=>x+(+f(t)||0),0),est=sm(all,t=>t.valor_estimado),rec=sm(done.filter(t=>t.pago),t=>t.valor),devV=sm(dev,t=>t.valor_estimado),l=hf=="np"?dev:done;
+ const A=isAdm(),all=histC[hk()]||[],done=all.filter(t=>t.status=="concluida"),dev=done.filter(t=>!t.pago),ab=all.length-done.length;
+ const sm=(x,f)=>x.reduce((r,t)=>r+(+f(t)||0),0),est=sm(all.filter(t=>!t.pago),t=>t.valor_estimado),rec=sm(all.filter(t=>t.pago),t=>t.valor),devV=sm(dev,t=>t.valor_estimado),l=A&&hf=="np"?dev:done;
  const mt=new Date(hc.y,hc.m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
- $("#m").innerHTML=`<div class="mh"><button id="hp">‹</button><h2>${mt}</h2><button id="hn">›</button></div><div class="sum"><div class="box w"><span class="mut">Estimado no mês${ab?` (inclui ${ab} ainda agendada${ab==1?"":"s"})`:""}</span><b>${brl(est)}</b></div><div class="box"><span class="mut">Recebido</span><b class="gn">${brl(rec)}</b></div><div class="box"><span class="mut">Devendo</span><b class="rd">${brl(devV)}</b><small>${dev.length} manutenç${dev.length==1?"ão":"ões"}</small></div></div><div class="row" style="margin:8px 0;justify-content:flex-start"><button class="btn s ${hf=="todas"?"":"g"}" id="h1">Todas (${done.length})</button><button class="btn s ${hf=="np"?"":"g"}" id="h2">Devendo (${dev.length})</button></div>`+
- (l.length?l.map(t=>`<div class="mn"><div class="row hd"><span><span class="tag ${t.periodo=="manha"?"pm":"pt"}">${t.periodo=="manha"?"☀ Manhã":"☾ Tarde"}</span> <span class="tag ${t.pago?"ok":"no"}">${t.pago?"Pago":"Não pago"}</span></span><span class="mut">${new Date(t.dia+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span></div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut" style="display:flex;align-items:center;gap:6px">${ava(t.user_id,22)} ${esc(names[t.user_id]||"—")} · ⏱ ${dur(t)}</div>${t.valor_estimado!=null?`<div class="mut">Estimado: ${brl(t.valor_estimado)}</div>`:""}${t.pago&&(t.valor!=null||t.forma_pagamento)?`<div class="mut">Pago: ${t.valor!=null?brl(t.valor):""}${t.valor!=null&&t.forma_pagamento?" · ":""}${esc(t.forma_pagamento||"")}</div>`:""}<button class="btn s g" style="margin-top:8px" data-p="${t.id}">${t.pago?"Editar pagamento":"Registrar pagamento"}</button></div>`).join(""):`<p class="mut" style="text-align:center;margin-top:30px">${hf=="np"?"Ninguém devendo neste mês 🎉":"Nenhuma manutenção concluída neste mês."}</p>`);
+ $("#m").innerHTML=`<div class="mh"><button id="hp">‹</button><h2>${mt}</h2><button id="hn">›</button></div>`+
+ (A?`<div class="sum"><div class="box w"><span class="mut">Estimado no mês</span><b>${brl(est)}</b><small>Ainda não confirmado como recebido${ab?` · inclui ${ab} ainda agendada${ab==1?"":"s"}`:""}</small></div><div class="box"><span class="mut">Recebido</span><b class="gn">${brl(rec)}</b></div><div class="box"><span class="mut">Devendo</span><b class="rd">${brl(devV)}</b><small>${dev.length} concluída${dev.length==1?"":"s"}</small></div></div><div class="row" style="margin:8px 0;justify-content:flex-start"><button class="btn s ${hf=="todas"?"":"g"}" id="h1">Todas (${done.length})</button><button class="btn s ${hf=="np"?"":"g"}" id="h2">Devendo (${dev.length})</button></div>`:"")+
+ (l.length?l.map(t=>`<div class="mn"><div class="row hd"><span><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span> ${finTag(t)}</span><span class="mut">${new Date(t.dia+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span></div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.cliente?`<div class="mut">👤 ${esc(t.cliente)}</div>`:""}${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut" style="display:flex;align-items:center;gap:6px">${ava(t.user_id,22)} ${esc(names[t.user_id]||"—")} · ⏱ ${dur(t)}</div>${finLines(t)}${A?`<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn s g" data-p="${t.id}">${t.pago?"Editar pagamento":"Confirmar recebimento"}</button><button class="btn s r" data-hx="${t.id}">Excluir</button></div>`:""}</div>`).join(""):`<p class="mut" style="text-align:center;margin-top:30px">${hf=="np"&&A?"Ninguém devendo neste mês 🎉":"Nenhuma manutenção concluída neste mês."}</p>`);
  $("#hp").onclick=()=>{hc=hc.m?{y:hc.y,m:hc.m-1}:{y:hc.y-1,m:11};histNav()};$("#hn").onclick=()=>{hc=hc.m<11?{y:hc.y,m:hc.m+1}:{y:hc.y+1,m:0};histNav()};
- $("#h1").onclick=()=>{hf="todas";drawHist()};$("#h2").onclick=()=>{hf="np";drawHist()};
+ if(A){$("#h1").onclick=()=>{hf="todas";drawHist()};$("#h2").onclick=()=>{hf="np";drawHist()}}
  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pagSheet(all.find(t=>t.id==b.dataset.p)));
+ document.querySelectorAll("[data-hx]").forEach(b=>b.onclick=async()=>{const t=all.find(x=>x.id==b.dataset.hx);if(!confirm(`Excluir "${t.titulo}" do histórico? Isso não pode ser desfeito.`))return;
+  histC[hk()]=all.filter(x=>x.id!=t.id);drawHist();const {error}=await sb.from("manutencoes").delete().eq("id",t.id);if(error)alert(error.message);hsig="";vHist()});
 }
 function pagSheet(t){
  sel=null;form=false;const sh=$("#sh");
- sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Pagamento</h3><p class="mut" style="margin-top:-8px">${esc(t.titulo)}</p><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${t.valor??t.valor_estimado??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==t.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select><button class="btn" id="ps">Marcar como pago</button>${t.pago?'<p></p><button class="btn r" id="pn">Marcar como não pago</button>':""}<p></p><button class="btn g" id="pc">Fechar</button>`;
+ sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">${t.pago?"Pagamento":"Confirmar recebimento"}</h3><p class="mut" style="margin-top:-8px">${esc(t.titulo)}</p><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${t.valor??t.valor_estimado??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==t.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select><button class="btn" id="ps">${t.pago?"Salvar":"Confirmar recebimento"}</button>${t.pago?'<p></p><button class="btn r" id="pn">Marcar como não pago</button>':""}<p></p><button class="btn g" id="pc">Fechar</button>`;
  const salva=async pg=>{const vl=pg&&$("#vl").value!==""?+$("#vl").value:null,fp=pg?$("#fp").value:null;t.pago=pg;t.valor=vl;t.forma_pagamento=fp;closeSheet();drawHist();const {error}=await sb.rpc("atualizar_pagamento",{mid:t.id,p_pago:pg,p_valor:vl,p_forma:fp});if(error)alert(error.message);hsig="";vHist()};
  $("#ps").onclick=()=>salva(true);if(t.pago)$("#pn").onclick=()=>salva(false);$("#pc").onclick=closeSheet;
  sh.classList.add("open");$("#bd").classList.add("open");
@@ -497,6 +528,13 @@ function drawPes(){const {data,st}=pesD;
  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(confirm("Remover esta pessoa?")){await sb.from("profiles").delete().eq("id",b.dataset.r);await loadPeople();vPessoas()}});
  document.querySelectorAll("[data-pp]").forEach(c=>c.onclick=e=>{if(e.target.closest("button"))return;pessoaSheet(data.find(x=>x.id==c.dataset.pp),st)});
 }
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState!="visible"||!me||!me.aprovado||!$("#m"))return;
+ sig="";tsig="";hsig="";
+ loadMsgs().then(()=>{badges();if(tab=="chat"){if(conv==null)vChatList();else if(!$("#ci")||!$("#ci").value)vConv()}});
+ const f={agenda:load,pedidos:vPedidos,hist:vHist,tarefas:vTarefas,pessoas:vPessoas}[tab];if(f)f();
+ notifRefresh();pend();
+});
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){
  $("#tipt").textContent=/iphone|ipad/i.test(navigator.userAgent)?"Para instalar: toque em Compartilhar e depois em “Adicionar à Tela de Início”.":"Para instalar: abra o menu do navegador e toque em “Instalar app”.";
