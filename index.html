@@ -81,6 +81,9 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+#sh{overflow-x:hidden}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:48px;text-align:left;line-height:1.2}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.sum .box{margin:0}.sum .w{grid-column:span 2}.sum b{display:block;font-size:20px}.sum small{color:var(--mut)}.gn{color:var(--oktx)}.rd{color:var(--bad)}
 .sk{height:64px;border-radius:14px;background:var(--bd);margin-bottom:10px;animation:pu 1.1s ease-in-out infinite alternate}@keyframes pu{from{opacity:.4}to{opacity:.9}}
 #bell{position:relative;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);font-size:19px;padding:0}#bell .bg{top:-3px;left:auto;right:-3px}
@@ -447,7 +450,7 @@ function drawHist(){
 function pagSheet(t){
  sel=null;form=false;const sh=$("#sh");
  sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">${t.pago?"Pagamento":"Confirmar recebimento"}</h3><p class="mut" style="margin-top:-8px">${esc(t.titulo)}</p><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${t.valor??t.valor_estimado??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==t.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select><button class="btn" id="ps">${t.pago?"Salvar":"Confirmar recebimento"}</button>${t.pago?'<p></p><button class="btn r" id="pn">Marcar como não pago</button>':""}<p></p><button class="btn g" id="pc">Fechar</button>`;
- const salva=async pg=>{const vl=pg&&$("#vl").value!==""?+$("#vl").value:null,fp=pg?$("#fp").value:null;t.pago=pg;t.valor=vl;t.forma_pagamento=fp;closeSheet();drawHist();const {error}=await sb.rpc("atualizar_pagamento",{mid:t.id,p_pago:pg,p_valor:vl,p_forma:fp});if(error)alert(error.message);hsig="";vHist()};
+ const salva=async pg=>{if(t.pago&&!confirm("Este recebimento já foi confirmado. Alterar mesmo assim?"))return;const vl=pg&&$("#vl").value!==""?+$("#vl").value:null,fp=pg?$("#fp").value:null;t.pago=pg;t.valor=vl;t.forma_pagamento=fp;closeSheet();drawHist();const {error}=await sb.rpc("atualizar_pagamento",{mid:t.id,p_pago:pg,p_valor:vl,p_forma:fp});if(error)alert(error.message);hsig="";vHist()};
  $("#ps").onclick=()=>salva(true);if(t.pago)$("#pn").onclick=()=>salva(false);$("#pc").onclick=closeSheet;
  sh.classList.add("open");$("#bd").classList.add("open");
 }
