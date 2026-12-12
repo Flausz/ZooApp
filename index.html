@@ -47,7 +47,7 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mh h2{margin:0;font-size:20px;text-transform:capitalize}
 .mh button{width:42px;height:42px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--pri);font-size:20px}
-.cal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .dw{text-align:center;font-size:12px;color:var(--mut);margin-bottom:2px}
 .d{aspect-ratio:1/1.25;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:7px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;color:var(--tx)}
 .d:active{background:var(--soft)}
@@ -81,6 +81,9 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+html,body{overflow-x:hidden;max-width:100%}#app{overflow-x:hidden}
+main{overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none}
+.d{min-width:0;overflow:hidden;padding:6px}.pl i{padding:1px 5px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 5px;border-radius:20px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px}.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 #sh{overflow-x:hidden}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:48px;text-align:left;line-height:1.2}
@@ -398,8 +401,9 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
 }
-const APP_V="2.1";
+const APP_V="2.2";
 const NOTAS=[
+ ["2.2","Correção: a tela da agenda não balança mais para os lados; o calendário cabe certinho na tela."],
  ["2.1","Qualquer pessoa pode confirmar o recebimento de uma manutenção; só administradores editam depois.|Removida a aba Pedidos (recurso que não era mais usado)."],
  ["2.0","Mais de uma pessoa por manutenção: qualquer uma delas pode iniciar e finalizar.|Novo agendamento “semana sim, semana não”, junto com o semanal e o mensal.|Valores estimado, recebido e devendo agora aparecem para todos; só administradores editam.|Correção: campo de data alinhado com os demais campos.|Ao alterar um recebimento já confirmado, o app pede confirmação."],
  ["1.9","Manutenção de manhã e tarde juntas (“Dia todo”) e nome do cliente.|Valores e pagamentos só para administradores.|Confirmar o recebimento depois de concluir: o valor passa de estimado para recebido.|Administradores podem excluir manutenções concluídas do histórico.|Correção: não era possível editar uma manutenção já criada.|Correção: o formulário não perde o que você digitou quando outra pessoa altera algo.|O app atualiza ao voltar para ele, para funcionar bem em vários aparelhos.|Novo menu de Configurações, com modo escuro e estas notas."],
