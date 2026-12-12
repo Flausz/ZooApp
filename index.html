@@ -143,7 +143,7 @@ async function start(){
  me=data;
  if(!me) return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.");
  if(!me.aprovado) return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.");
- await loadPeople();await loadMsgs();try{seen=JSON.parse(localStorage.getItem("zn-"+me.id)||"{}")}catch(e){seen={}}shell();live();pend();notifRefresh();setTimeout(prefetch,500);
+ await loadPeople();await loadMsgs();try{seen=JSON.parse(localStorage.getItem("zn-"+me.id)||"{}")}catch(e){seen={}}shell();live();notifRefresh();setTimeout(prefetch,500);
 }
 function out(){sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
 function msgView(t,p){
@@ -168,7 +168,7 @@ function authView(err=""){
   start()};
 }
 function shell(){
- const tabs=[["agenda","📅","Agenda"],["tarefas","✅","Afazeres"],["pedidos","📦","Pedidos"],["chat","💬","Chat"],["hist","🕘","Histórico"],["pessoas","👥","Pessoas"]];
+ const tabs=[["agenda","📅","Agenda"],["tarefas","✅","Afazeres"],["chat","💬","Chat"],["hist","🕘","Histórico"],["pessoas","👥","Pessoas"]];
  app.innerHTML=`<header><div><b>Olá, ${esc((me.nome||"").split(" ")[0])}</b>${isAdm()?"<small>Administrador</small>":""}</div><div style="display:flex;align-items:center;gap:10px"><button id="bell">🔔<em class="bg" id="bgb"></em></button><button id="av">${avaF(me.nome,me.foto,40)}</button></div></header><main id="m"></main><nav>${tabs.map(([k,i,l])=>`<button data-k="${k}"><span>${i}</span>${l}<em class="bg" id="bg-${k}"></em></button>`).join("")}</nav>`;
  $("#av").onclick=perfil;$("#bell").onclick=()=>notifSheet();
  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.k));
@@ -179,11 +179,11 @@ function go(k){
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));
  const m=$("#m");m.className=k=="chat"?"chat":"a";m.scrollTop=0;setTimeout(()=>m.classList.remove("a"),320);
  if(k=="chat")conv=null;badges();
- const hit=k=="agenda"?fromCache():k=="pedidos"?!!(pedD&&(drawPed(),1)):k=="hist"?!!(histC[hk()]&&(drawHist(),hsig=hk()+JSON.stringify(histC[hk()]),1)):k=="pessoas"?!!(pesD&&(drawPes(),1)):k=="tarefas"?!!(td.dia&&td.dia==tdia&&(drawT(),1)):true;if(!hit)m.innerHTML=SK;
- ({agenda:load,pedidos:vPedidos,chat:vChat,hist:vHist,tarefas:vTarefas,pessoas:vPessoas})[k]();
+ const hit=k=="agenda"?fromCache():k=="hist"?!!(histC[hk()]&&(drawHist(),hsig=hk()+JSON.stringify(histC[hk()]),1)):k=="pessoas"?!!(pesD&&(drawPes(),1)):k=="tarefas"?!!(td.dia&&td.dia==tdia&&(drawT(),1)):true;if(!hit)m.innerHTML=SK;
+ ({agenda:load,chat:vChat,hist:vHist,tarefas:vTarefas,pessoas:vPessoas})[k]();
 }
-function badges(){const c=$("#bg-chat"),p=$("#bg-pedidos");if(c)c.textContent=ut()||"";if(p)p.textContent=npend||"";const b=$("#bgb");if(b){const n=nNovas();b.textContent=n>99?"99+":n||""}}
-async function pend(){const {count}=await sb.from("pedidos").select("id",{count:"exact",head:true}).eq("status","pedido");npend=count||0;badges()}
+function badges(){const c=$("#bg-chat");if(c)c.textContent=ut()||"";const b=$("#bgb");if(b){const n=nNovas();b.textContent=n>99?"99+":n||""}}
+
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),4300)}
 function live(){if(ch)return;ch=sb.channel("rt")
  .on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},p=>{
@@ -191,15 +191,12 @@ function live(){if(ch)return;ch=sb.channel("rt")
   if(tab=="agenda"&&!dragging){sig="";load()}if(tab=="pessoas")vPessoas();if(tab=="hist")vHist()})
  .on("postgres_changes",{event:"INSERT",schema:"public",table:"mensagens"},p=>{
   onMsg(p.new)})
- .on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},p=>{
-  if(p.eventType=="INSERT"&&p.new.user_id!=me.id)toast("📦 Novo pedido: "+p.new.item);
-  if(p.eventType=="UPDATE"&&p.new.status=="separado"&&p.new.user_id==me.id)toast("✅ Material separado: "+p.new.item);
-  pend();if(tab=="pedidos"&&!dragging)vPedidos()})
+ 
  .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_dia"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
  .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
  .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_fixas"},()=>{if(tab=="tarefas"&&!dragging)vTarefas(2)})
  .on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},nr)
- .on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},nr)
+ 
  .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},nr)
  .subscribe()}
 
@@ -281,7 +278,7 @@ function wire(){document.querySelectorAll(".sl").forEach(s=>{
  h.onpointerdown=e=>{dragging=true;x0=e.clientX;x=0;max=s.clientWidth-h.clientWidth-8;h.setPointerCapture(e.pointerId);h.style.transition="none"};
  h.onpointermove=e=>{if(!dragging)return;x=Math.max(0,Math.min(max,e.clientX-x0));h.style.transform=`translate3d(${x}px,0,0)`;s.style.setProperty("--p",(x+22)/s.clientWidth)};
  const end=async()=>{if(!dragging)return;h.style.transition="";
-  if(x>max*.85){h.style.transform=`translate3d(${max}px,0,0)`;s.style.setProperty("--p",1);dragging=false;optim(s.dataset.a,s.dataset.id);const {error}=await sb.rpc(s.dataset.a,{mid:s.dataset.id});if(error)alert(error.message);sig="";tab=="agenda"?load():tab=="tarefas"?(tsig="",vTarefas(1)):vPedidos();pend()}
+  if(x>max*.85){h.style.transform=`translate3d(${max}px,0,0)`;s.style.setProperty("--p",1);dragging=false;optim(s.dataset.a,s.dataset.id);const {error}=await sb.rpc(s.dataset.a,{mid:s.dataset.id});if(error)alert(error.message);sig="";tab=="agenda"?load():(tsig="",vTarefas(1))}
   else{dragging=false;h.style.transform="";s.style.setProperty("--p",0)}};
  h.onpointerup=end;h.onpointercancel=end})}
 function tk(){document.querySelectorAll("[data-t]").forEach(e=>{const s=Math.max(0,Math.floor((Date.now()-new Date(e.dataset.t))/1e3));e.textContent=[s/3600|0,s%3600/60|0,s%60].map(p2).join(":")})}
@@ -342,20 +339,20 @@ async function fixasSheet(){
  sh.querySelectorAll("[data-fx]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover esta tarefa fixa? Ela deixa de aparecer a partir de hoje."))return;const {error}=await sb.rpc("remover_tarefa_fixa",{mid:b.dataset.fx});if(error)return alert(error.message);fixasSheet();vTarefas(2)});
  $("#fc").onclick=closeSheet;sh.classList.add("open");$("#bd").classList.add("open");
 }
-let nt={man:[],ped:[],fin:null},seen={},ntT;
+let nt={man:[],fin:null},seen={},ntT;
 const nr=()=>{clearTimeout(ntT);ntT=setTimeout(notifRefresh,400)};
 const bellOpen=()=>{const e=$("#sh");return e.classList.contains("open")&&e.dataset.k=="notif"};
 async function notifRefresh(){
  if(!me)return;const h=hojeD();
- const [a,b,c]=await Promise.all([
+ const [a,c]=await Promise.all([
   sb.from("manutencoes").select("id,titulo,periodo,user_id,status,cliente,equipe").eq("dia",h).neq("status","concluida").order("periodo"),
-  sb.from("pedidos").select("id,item,user_id,criado_em").eq("status","pedido").order("criado_em",{ascending:false}),
+  
   sb.from("dias_finalizados").select("*").eq("dia",h).maybeSingle()]);
- nt={man:a.data||[],ped:b.data||[],fin:c.data||null};
+ nt={man:a.data||[],fin:c.data||null};
  badges();if(bellOpen())notifSheet();
 }
 const unreadMsgs=()=>msgs.filter(m=>m.user_id!=me.id&&m.criado_em>lr(mk(m)));
-const curIds=()=>({msg:unreadMsgs().map(m=>m.id),man:nt.man.map(x=>x.id),ped:nt.ped.map(x=>x.id),fin:nt.fin?["f"+nt.fin.dia]:[]});
+const curIds=()=>({msg:unreadMsgs().map(m=>m.id),man:nt.man.map(x=>x.id),fin:nt.fin?["f"+nt.fin.dia]:[]});
 const nNovas=()=>{const c=curIds();return Object.keys(c).reduce((a,k)=>a+c[k].filter(i=>!(seen[k]||[]).includes(i)).length,0)};
 function marcaVistas(){seen=curIds();try{localStorage.setItem("zn-"+me.id,JSON.stringify(seen))}catch(e){}badges()}
 function notifSheet(){
@@ -365,7 +362,7 @@ function notifSheet(){
  if(nt.fin){vazio=false;h+=`<div class="mn cr" data-go="tarefas">${A("✅",20)}<div class="grow"><b>Afazeres de hoje finalizados</b><div class="mut">Por ${esc(names[nt.fin.finalizado_por]||"—")} às ${hhmm(nt.fin.finalizado_em)}</div></div></div>`}
  const un={};unreadMsgs().forEach(m=>{const k=mk(m);(un[k]??=[]).push(m)});const ks=Object.keys(un);
  if(ks.length){vazio=false;h+=sec("💬 Mensagens não lidas",ks.reduce((a,k)=>a+un[k].length,0))+ks.map(k=>{const l=un[k][un[k].length-1];return `<div class="mn cr" data-go="chat:${k}">${k=="g"?A("👥",20):ava(k,40)}<div class="grow"><div class="row"><b>${k=="g"?"Grupo geral":esc(names[k]||"—")}</b><em class="bg2">${un[k].length}</em></div><div class="mut ell">${k=="g"?esc((names[l.user_id]||"").split(" ")[0])+": ":""}${esc(l.texto)}</div></div></div>`}).join("")}
- if(nt.ped.length){vazio=false;h+=sec("📦 Pedidos pendentes",nt.ped.length)+nt.ped.map(p=>`<div class="mn cr" data-go="pedidos">${ava(p.user_id,40)}<div class="grow"><b>${esc(p.item)}</b><div class="mut">Pedido por ${esc(names[p.user_id]||"—")} às ${hhmm(p.criado_em)}</div></div></div>`).join("")}
+ 
  if(nt.man.length){vazio=false;const mm=[...nt.man].sort((a,b)=>meu(b)-meu(a));
   h+=sec("📅 Manutenções de hoje",mm.length)+mm.map(t=>`<div class="mn cr" data-go="agenda">${ava(t.user_id,40)}<div class="grow"><div class="row"><b>${esc(t.titulo)}</b><span class="tag ${perC(t.periodo)}">${perT(t.periodo,1)}</span></div><div class="mut">${t.cliente?esc(t.cliente)+" · ":""}${meu(t)?"Sua · ":""}${esc(eq(t).map(i=>names[i]||"—").join(", "))}${t.status=="andamento"?" · em andamento":""}</div></div></div>`).join("")}
  if(vazio)h+=`<p class="mut" style="text-align:center;margin:30px 0">Tudo em dia 🎉<br>Nenhuma notificação por enquanto.</p>`;
@@ -377,7 +374,7 @@ function notifSheet(){
   go(a);if(a=="agenda")sel=hojeD();if(a=="chat"){conv=k;vChat()}});
  sh.classList.add("open");$("#bd").classList.add("open");marcaVistas();
 }
-let pedD=null,histD=null,pesD=null,agC={},aberto={};
+let histD=null,pesD=null,agC={},aberto={};
 const SK='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
 function fromCache(){const c=agC[cur.y+"-"+cur.m];if(!c)return false;by={};c.forEach(t=>(by[t.dia]??=[]).push(t));sig=JSON.stringify(c);anim=false;drawCal();return true}
 function optim(a,id){
@@ -386,13 +383,13 @@ function optim(a,id){
   const l=by[sel]||[],t=l.find(x=>x.id==id);if(!t)return;
   if(a=="iniciar_manutencao"){t.status="andamento";t.iniciada_em=t0}else by[sel]=l.filter(x=>x.id!=id);
   drawCal();drawSheet();
- }else if(a=="separar_pedido"){const r=(pedD||[]).find(x=>x.id==id);if(r){r.status="separado";r.separado_por=me.id;drawPed()}}
+ }
  else if(a=="finalizar_dia"){td.fin={dia:tdia,finalizado_por:me.id,finalizado_em:t0};drawT()}
 }
 async function prefetch(){
  [-1,1].map(d=>{const x=new Date(cur.y,cur.m+d,1);return [x.getFullYear(),x.getMonth()]}).forEach(async([yy,mo])=>{const k=yy+"-"+mo;if(agC[k])return;
   const {data}=await sb.from("manutencoes").select("*").gte("dia",key(yy,mo,1)).lte("dia",key(yy,mo,new Date(yy,mo+1,0).getDate())).neq("status","concluida").order("periodo");if(data)agC[k]=data});
- sb.from("pedidos").select("*").order("criado_em",{ascending:false}).limit(40).then(r=>{if(r.data&&!pedD)pedD=r.data});
+ 
  fetchHist(now.getFullYear(),now.getMonth());
  const d=okDay(hojeD());
  if(!aberto[d]){await sb.rpc("abrir_dia",{p_dia:d});aberto[d]=1}
@@ -401,8 +398,9 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
 }
-const APP_V="2.0";
+const APP_V="2.1";
 const NOTAS=[
+ ["2.1","Qualquer pessoa pode confirmar o recebimento de uma manutenção; só administradores editam depois.|Removida a aba Pedidos (recurso que não era mais usado)."],
  ["2.0","Mais de uma pessoa por manutenção: qualquer uma delas pode iniciar e finalizar.|Novo agendamento “semana sim, semana não”, junto com o semanal e o mensal.|Valores estimado, recebido e devendo agora aparecem para todos; só administradores editam.|Correção: campo de data alinhado com os demais campos.|Ao alterar um recebimento já confirmado, o app pede confirmação."],
  ["1.9","Manutenção de manhã e tarde juntas (“Dia todo”) e nome do cliente.|Valores e pagamentos só para administradores.|Confirmar o recebimento depois de concluir: o valor passa de estimado para recebido.|Administradores podem excluir manutenções concluídas do histórico.|Correção: não era possível editar uma manutenção já criada.|Correção: o formulário não perde o que você digitou quando outra pessoa altera algo.|O app atualiza ao voltar para ele, para funcionar bem em vários aparelhos.|Novo menu de Configurações, com modo escuro e estas notas."],
  ["1.8","Histórico separado por mês, com totais.|Valor estimado da manutenção.|Aba Pessoas para todos."],
@@ -445,7 +443,7 @@ function drawHist(){
  const mt=new Date(hc.y,hc.m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
  $("#m").innerHTML=`<div class="mh"><button id="hp">‹</button><h2>${mt}</h2><button id="hn">›</button></div>`+
  (`<div class="sum"><div class="box w"><span class="mut">Estimado no mês</span><b>${brl(est)}</b><small>Ainda não confirmado como recebido${ab?` · inclui ${ab} ainda agendada${ab==1?"":"s"}`:""}</small></div><div class="box"><span class="mut">Recebido</span><b class="gn">${brl(rec)}</b></div><div class="box"><span class="mut">Devendo</span><b class="rd">${brl(devV)}</b><small>${dev.length} concluída${dev.length==1?"":"s"}</small></div></div><div class="row" style="margin:8px 0;justify-content:flex-start"><button class="btn s ${hf=="todas"?"":"g"}" id="h1">Todas (${done.length})</button><button class="btn s ${hf=="np"?"":"g"}" id="h2">Devendo (${dev.length})</button></div>`)+
- (l.length?l.map(t=>`<div class="mn"><div class="row hd"><span><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span> ${finTag(t)}</span><span class="mut">${new Date(t.dia+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span></div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.cliente?`<div class="mut">👤 ${esc(t.cliente)}</div>`:""}${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut" style="display:flex;align-items:center;gap:6px">${eq(t).map(i=>ava(i,22)).join("")} ${esc(eq(t).map(i=>names[i]||"—").join(", "))} · ⏱ ${dur(t)}</div>${finLines(t)}${A?`<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn s g" data-p="${t.id}">${t.pago?"Editar pagamento":"Confirmar recebimento"}</button><button class="btn s r" data-hx="${t.id}">Excluir</button></div>`:""}</div>`).join(""):`<p class="mut" style="text-align:center;margin-top:30px">${hf=="np"?"Ninguém devendo neste mês 🎉":"Nenhuma manutenção concluída neste mês."}</p>`);
+ (l.length?l.map(t=>`<div class="mn"><div class="row hd"><span><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span> ${finTag(t)}</span><span class="mut">${new Date(t.dia+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span></div><b style="display:block;margin-top:8px">${esc(t.titulo)}</b>${t.cliente?`<div class="mut">👤 ${esc(t.cliente)}</div>`:""}${t.descricao?`<div class="mut">${esc(t.descricao)}</div>`:""}<div class="mut" style="display:flex;align-items:center;gap:6px">${eq(t).map(i=>ava(i,22)).join("")} ${esc(eq(t).map(i=>names[i]||"—").join(", "))} · ⏱ ${dur(t)}</div>${finLines(t)}${(!t.pago||A)?`<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn s g" data-p="${t.id}">${t.pago?"Editar pagamento":"Confirmar recebimento"}</button>${A?`<button class="btn s r" data-hx="${t.id}">Excluir</button>`:""}</div>`:""}</div>`).join(""):`<p class="mut" style="text-align:center;margin-top:30px">${hf=="np"?"Ninguém devendo neste mês 🎉":"Nenhuma manutenção concluída neste mês."}</p>`);
  $("#hp").onclick=()=>{hc=hc.m?{y:hc.y,m:hc.m-1}:{y:hc.y-1,m:11};histNav()};$("#hn").onclick=()=>{hc=hc.m<11?{y:hc.y,m:hc.m+1}:{y:hc.y+1,m:0};histNav()};
  $("#h1").onclick=()=>{hf="todas";drawHist()};$("#h2").onclick=()=>{hf="np";drawHist()};
  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pagSheet(all.find(t=>t.id==b.dataset.p)));
@@ -474,17 +472,6 @@ function pessoaSheet(p,st){
  on("#px",async()=>{if(confirm(`Remover ${p.nome}?`))fim(await sb.from("profiles").delete().eq("id",p.id))});
  on("#pc",closeSheet);on("#pm",()=>{closeSheet();go("chat");conv=p.id;vChat()});
  sh.classList.add("open");$("#bd").classList.add("open");
-}
-async function vPedidos(){
- const {data=[]}=await sb.from("pedidos").select("*").order("criado_em",{ascending:false}).limit(40);
- if(tab!="pedidos")return;pedD=data;drawPed()}
-function drawPed(){const data=pedD;
- const ab=data.filter(p=>p.status=="pedido"),ok=data.filter(p=>p.status!="pedido").slice(0,5);npend=ab.length;badges();
- const card=(p,s)=>`<div class="mn"><b>${esc(p.item)}</b>${p.obs?`<div class="mut">${esc(p.obs)}</div>`:""}<div class="mut">Pedido por ${esc(names[p.user_id]||"—")} às ${hhmm(p.criado_em)}${s?` · separado por ${esc(names[p.separado_por]||"—")}`:""}</div>${s?"":sl(p.id,"Arraste: já separei","separar_pedido")}</div>`;
- $("#m").innerHTML=`<div class="box"><b>Pedir material</b><input class="in" id="pi" placeholder="Qual material? (ex.: mangueira)" style="margin-top:10px"><input class="in" id="po" placeholder="Detalhes ou onde entregar (opcional)"><button class="btn" id="pb">Pedir</button></div><h4>Pedidos abertos</h4>${ab.length?ab.map(p=>card(p,0)).join(""):'<p class="mut">Nenhum pedido aberto.</p>'}${ok.length?`<h4>Separados</h4>`+ok.map(p=>card(p,1)).join(""):""}`;
- $("#pb").onclick=async()=>{const i=$("#pi").value.trim();if(!i)return $("#pi").focus();$("#pb").disabled=true;$("#pb").textContent="Enviando…";
-  const {error,data:ins}=await sb.from("pedidos").insert({item:i,obs:$("#po").value.trim()||null}).select();if(error){alert(error.message);return drawPed()}pedD=[...(ins||[]),...(pedD||[])];drawPed();vPedidos()};
- wire();
 }
 function addMsg(m){const d=$("#msgs");if(!d)return;const me_=m.user_id==me.id;
  d.insertAdjacentHTML("beforeend",`<div class="bb ${me_?"me":""}">${me_||conv!="g"?"":`<small>${ava(m.user_id,18)}${esc(names[m.user_id]||"—")}</small>`}${esc(m.texto)}<i>${hhmm(m.criado_em)}</i></div>`);d.scrollTop=d.scrollHeight}
@@ -540,8 +527,8 @@ document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState!="visible"||!me||!me.aprovado||!$("#m"))return;
  sig="";tsig="";hsig="";
  loadMsgs().then(()=>{badges();if(tab=="chat"){if(conv==null)vChatList();else if(!$("#ci")||!$("#ci").value)vConv()}});
- const f={agenda:load,pedidos:vPedidos,hist:vHist,tarefas:vTarefas,pessoas:vPessoas}[tab];if(f)f();
- notifRefresh();pend();
+ const f={agenda:load,hist:vHist,tarefas:vTarefas,pessoas:vPessoas}[tab];if(f)f();
+ notifRefresh();
 });
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){
