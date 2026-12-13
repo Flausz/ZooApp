@@ -81,6 +81,7 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+.pd{background:var(--nobg);color:var(--notx)}
 html,body{overflow-x:hidden;max-width:100%}#app{overflow-x:hidden}
 main{overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none}
 .d{min-width:0;overflow:hidden;padding:6px}.pl i{padding:1px 5px}
@@ -216,8 +217,8 @@ function drawCal(){
  for(let d=1;d<=last;d++){
   const w=(new Date(y,m,d).getDay()+6)%7;if(w==6)continue;
   if(first){c+="<span></span>".repeat(w);first=false}
-  const k=key(y,m,d),a=by[k]||[],mn=a.filter(t=>t.periodo!="tarde").length,tr=a.filter(t=>t.periodo!="manha").length;
-  c+=`<button class="d ${k==hoje?"hoje":""} ${a.some(meu)?"me":""}" data-d="${k}"><b>${d}</b><span class="pl">${mn?`<i class="pm">☀ ${mn}</i>`:""}${tr?`<i class="pt">☾ ${tr}</i>`:""}</span></button>`;
+  const k=key(y,m,d),a=by[k]||[],mn=a.filter(t=>t.periodo=="manha").length,tr=a.filter(t=>t.periodo=="tarde").length,dd=a.filter(t=>t.periodo=="dia").length;
+  c+=`<button class="d ${k==hoje?"hoje":""} ${a.some(meu)?"me":""}" data-d="${k}"><b>${d}</b><span class="pl">${dd?`<i class="pd">⏳ ${dd}</i>`:""}${mn?`<i class="pm">☀ ${mn}</i>`:""}${tr?`<i class="pt">☾ ${tr}</i>`:""}</span></button>`;
  }
  const mt=new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
  $("#m").innerHTML=`<div class="mh"><button id="pv">‹</button><h2>${mt}</h2><button id="nx">›</button></div><div class="cal">${["seg","ter","qua","qui","sex","sáb"].map(x=>`<span class="dw">${x}</span>`).join("")}</div><div class="cal">${c}</div>`;
@@ -231,7 +232,7 @@ function drawSheet(auto){
  if(!sel)return;if(auto&&form)return;const sh=$("#sh");
  if(form){
   const f=form,ed=!!f.id;let per=f.periodo||"manha",eqSel=ed?eq(f):[me.id];
-  sh.innerHTML=`<div class="grab"></div><h3>${ed?"Editar manutenção":"Nova manutenção"}</h3><div class="seg"><button data-p="manha" class="${per=="manha"?"on":""}">☀ Manhã</button><button data-p="tarde" class="${per=="tarde"?"on":""}">☾ Tarde</button><button data-p="dia" class="${per=="dia"?"on":""}">☀☾ Dia todo</button></div><input class="in" id="t" placeholder="O que precisa ser feito?" value="${esc(f.titulo||"")}"><input class="in" id="cl" placeholder="Nome do cliente (opcional)" value="${esc(f.cliente||"")}"><input class="in" id="o" placeholder="Detalhes (opcional)" value="${esc(f.descricao||"")}"><input class="in" id="fd" type="date" value="${f.dia||sel}"><p class="mut" style="margin:0 0 6px">Quem vai fazer (pode escolher mais de uma pessoa):</p><div class="chips">${people.map(p=>`<button type="button" class="chip ${eqSel.includes(p.id)?"on":""}" data-u="${p.id}">${avaF(p.nome,p.foto,24)} ${esc(p.nome.split(" ")[0])}</button>`).join("")}</div><div ${isAdm()?"":"hidden"}><input class="in" id="ve" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor estimado (R$)" value="${f.valor_estimado??""}"><label class="chk"><input type="checkbox" id="pg" ${f.pago?"checked":""}> Já está pago</label><div id="pz" style="display:${f.pago?"block":"none"}"><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${f.valor??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==f.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select></div></div>${ed?"":`<label class="chk"><input type="checkbox" id="rc"> Repetir esta manutenção</label><div id="rz" style="display:none"><select class="in" id="rf"><option value="m">Todo mês, no mesmo dia</option><option value="s">Toda semana</option><option value="q">Semana sim, semana não</option></select><p class="mut" style="margin:0 0 4px">Quantas vezes no total (2 a 24):</p><input class="in" id="rn" type="number" min="2" max="24" value="6" inputmode="numeric"><p class="mut" id="rh"></p></div>`}<button class="btn" id="sv">Salvar</button><p></p><button class="btn g" id="bk">Voltar</button>`;
+  sh.innerHTML=`<div class="grab"></div><h3>${ed?"Editar manutenção":"Nova manutenção"}</h3><div class="seg"><button data-p="manha" class="${per=="manha"?"on":""}">☀ Manhã</button><button data-p="tarde" class="${per=="tarde"?"on":""}">☾ Tarde</button><button data-p="dia" class="${per=="dia"?"on":""}">⏳ Dia todo</button></div><input class="in" id="t" placeholder="O que precisa ser feito?" value="${esc(f.titulo||"")}"><input class="in" id="cl" placeholder="Nome do cliente (opcional)" value="${esc(f.cliente||"")}"><input class="in" id="o" placeholder="Detalhes (opcional)" value="${esc(f.descricao||"")}"><input class="in" id="fd" type="date" value="${f.dia||sel}"><p class="mut" style="margin:0 0 6px">Quem vai fazer (pode escolher mais de uma pessoa):</p><div class="chips">${people.map(p=>`<button type="button" class="chip ${eqSel.includes(p.id)?"on":""}" data-u="${p.id}">${avaF(p.nome,p.foto,24)} ${esc(p.nome.split(" ")[0])}</button>`).join("")}</div><div ${isAdm()?"":"hidden"}><input class="in" id="ve" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor estimado (R$)" value="${f.valor_estimado??""}"><label class="chk"><input type="checkbox" id="pg" ${f.pago?"checked":""}> Já está pago</label><div id="pz" style="display:${f.pago?"block":"none"}"><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${f.valor??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==f.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select></div></div>${ed?"":`<label class="chk"><input type="checkbox" id="rc"> Repetir esta manutenção</label><div id="rz" style="display:none"><select class="in" id="rf"><option value="m">Todo mês, no mesmo dia</option><option value="s">Toda semana</option><option value="q">Semana sim, semana não</option></select><p class="mut" style="margin:0 0 4px">Quantas vezes no total (2 a 24):</p><input class="in" id="rn" type="number" min="2" max="24" value="6" inputmode="numeric"><p class="mut" id="rh"></p></div>`}<button class="btn" id="sv">Salvar</button><p></p><button class="btn g" id="bk">Voltar</button>`;
   sh.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{per=b.dataset.p;sh.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x==b))});
   $("#bk").onclick=()=>{form=false;drawSheet()};
   sh.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{const u=b.dataset.u;eqSel=eqSel.includes(u)?(eqSel.length>1?eqSel.filter(x=>x!=u):eqSel):[...eqSel,u];sh.querySelectorAll("[data-u]").forEach(x=>x.classList.toggle("on",eqSel.includes(x.dataset.u)))});
@@ -401,8 +402,9 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
 }
-const APP_V="2.2";
+const APP_V="2.3";
 const NOTAS=[
+ ["2.3","Manutenção de dia todo agora aparece no calendário com o ícone ⏳ e ocupa um só lugar (antes aparecia como manhã e tarde ao mesmo tempo)."],
  ["2.2","Correção: a tela da agenda não balança mais para os lados; o calendário cabe certinho na tela."],
  ["2.1","Qualquer pessoa pode confirmar o recebimento de uma manutenção; só administradores editam depois.|Removida a aba Pedidos (recurso que não era mais usado)."],
  ["2.0","Mais de uma pessoa por manutenção: qualquer uma delas pode iniciar e finalizar.|Novo agendamento “semana sim, semana não”, junto com o semanal e o mensal.|Valores estimado, recebido e devendo agora aparecem para todos; só administradores editam.|Correção: campo de data alinhado com os demais campos.|Ao alterar um recebimento já confirmado, o app pede confirmação."],
@@ -428,8 +430,8 @@ function notasSheet(){
  sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Notas de atualização</h3>${NOTAS.map(([v,t])=>`<div class="mn"><b>Versão ${v}</b><ul style="margin:6px 0 0;padding-left:20px">${t.split("|").map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}<button class="btn g" id="cb3">Voltar</button>`;
  $("#cb3").onclick=settingsSheet;
 }
-const perT=(p,c)=>p=="dia"?(c?"☀☾":"☀☾ Dia todo"):p=="manha"?(c?"☀":"☀ Manhã"):(c?"☾":"☾ Tarde");
-const perC=p=>p=="tarde"?"pt":"pm";
+const perT=(p,c)=>p=="dia"?(c?"⏳":"⏳ Dia todo"):p=="manha"?(c?"☀":"☀ Manhã"):(c?"☾":"☾ Tarde");
+const perC=p=>p=="tarde"?"pt":p=="dia"?"pd":"pm";
 const eq=t=>[t.user_id,...(t.equipe||[])];
 const meu=t=>eq(t).includes(me.id);
 const brl=v=>"R$ "+Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2});
