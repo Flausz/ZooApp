@@ -60,7 +60,7 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #sh.open{transform:translate3d(0,0,0)}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px;position:relative;touch-action:none;cursor:grab}
 .grab::before{content:"";position:absolute;inset:-14px -70px}
-#sh h3{margin:0 0 12px;text-transform:capitalize}
+#sh h3{margin:0 0 12px;text-transform:capitalize;touch-action:none;cursor:grab}
 .mn,.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
 .tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px}
 .tm{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0;color:var(--pri)}
@@ -231,7 +231,7 @@ function closeSheet(){const e=$("#sh");e.classList.remove("open");delete e.datas
 $("#bd").onclick=()=>{sel=null;form=false;closeSheet()};
 (()=>{const sh=$("#sh"),bd=$("#bd");let y0=0,dy=0,on=false;
  const x=()=>matchMedia("(min-width:700px)").matches?"-50%":"0";
- sh.addEventListener("pointerdown",e=>{const g=e.target.closest(".grab");if(!g)return;on=true;dragging=true;y0=e.clientY;dy=0;try{g.setPointerCapture(e.pointerId)}catch(_){}sh.style.transition="none"});
+ sh.addEventListener("pointerdown",e=>{const g=e.target.closest(".grab,#sh h3");if(!g)return;on=true;dragging=true;y0=e.clientY;dy=0;try{g.setPointerCapture(e.pointerId)}catch(_){}sh.style.transition="none"});
  sh.addEventListener("pointermove",e=>{if(!on)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translate3d(${x()},${dy}px,0)`;bd.style.transition="none";bd.style.opacity=Math.max(0,1-dy/(sh.offsetHeight||1))});
  const fim=()=>{if(!on)return;on=false;dragging=false;sh.style.transition="";bd.style.transition="";bd.style.opacity="";sh.style.transform="";
   if(dy>Math.min(130,sh.offsetHeight*.3)){sel=null;form=false;closeSheet()}};
@@ -410,8 +410,9 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
 }
-const APP_V="2.4";
+const APP_V="2.5";
 const NOTAS=[
+ ["2.5","Dá para fechar os menus de baixo arrastando toda a faixa do topo (a barrinha e o título), não só a barrinha."],
  ["2.4","Os menus que sobem de baixo (como o do dia no calendário) agora fecham arrastando a barrinha do topo para baixo."],
  ["2.3","Manutenção de dia todo agora aparece no calendário com o ícone ⏳ e ocupa um só lugar (antes aparecia como manhã e tarde ao mesmo tempo)."],
  ["2.2","Correção: a tela da agenda não balança mais para os lados; o calendário cabe certinho na tela."],
