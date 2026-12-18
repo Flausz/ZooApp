@@ -10,6 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ZooApp">
+<link rel="preconnect" href="https://udmiyytnwscrtimoplgt.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>const isDark=()=>document.documentElement.dataset.theme=="dark";
@@ -29,7 +31,7 @@ header b{font-size:20px;display:block}header small{color:var(--pri);font-size:13
 #av{width:38px;height:38px;border-radius:50%;border:0;background:var(--soft);color:var(--pri);font-weight:700}
 main{flex:1;min-height:0;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}
 main.chat{padding:0;display:flex;flex-direction:column;overflow:hidden}
-main.a>*{animation:fi .26s both}
+main.a{animation:fi .2s both}
 @keyframes fi{from{opacity:0;transform:translate3d(0,8px,0)}}
 nav{display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;position:relative;background:none;border:0;padding:8px 0;color:var(--mut);font-size:11px}
@@ -82,6 +84,7 @@ h4{margin:16px 0 8px;color:var(--mut);font-weight:600;font-size:15px}
 #tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:9}
 #tip button{float:right;background:none;border:0;color:#bfdbfe;font-weight:700}
 button{cursor:pointer}
+#splash{height:100%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:var(--pri);animation:fi .4s both}
 .pd{background:var(--nobg);color:var(--notx)}
 html,body{overflow-x:hidden;max-width:100%}#app{overflow-x:hidden}
 main{overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none}
@@ -124,12 +127,12 @@ body{background:#e6ecf5}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="bd"></div><div id="sh"></div>
+<div id="app"><div id="splash">ZooApp</div></div><div id="bd"></div><div id="sh"></div>
 <div id="tip"><button onclick="this.parentNode.remove()">Fechar</button><span id="tipt"></span></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 const SUPABASE_URL="https://udmiyytnwscrtimoplgt.supabase.co", SUPABASE_KEY="sb_publishable_f_mHR4efaGh0UxlwEO3Z4w_tm95S-Tz";
-addEventListener("error",e=>{const a=document.getElementById("app");if(!a.innerHTML.trim()){a.innerHTML='<div style="padding:60px 24px;font:16px sans-serif"><h2>Algo deu errado ao abrir o app</h2><p id="em"></p></div>';document.getElementById("em").textContent=e.message}});
+addEventListener("error",e=>{const a=document.getElementById("app");if(!a.innerHTML.trim()||a.querySelector("#splash")){a.innerHTML='<div style="padding:60px 24px;font:16px sans-serif"><h2>Algo deu errado ao abrir o app</h2><p id="em"></p></div>';document.getElementById("em").textContent=e.message}});
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -140,17 +143,31 @@ const hhmm=d=>new Date(d).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-d
 let me=null,tab="agenda",mode="in",cur={y:now.getFullYear(),m:now.getMonth()},by={},sel=null,form=false,dragging=false,ch=null,people=[],names={},fotos={},unread=0,npend=0,sig="",anim=true;
 const isAdm=()=>me.role=="admin";
 
-async function loadPeople(){const {data=[]}=await sb.from("profiles").select("id,nome,foto").eq("aprovado",true).order("nome");people=data;names=Object.fromEntries(data.map(p=>[p.id,p.nome]));fotos=Object.fromEntries(data.map(p=>[p.id,p.foto]))}
+const lerJ=k=>{try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return{}}};
+function setPeople(d){people=d;names=Object.fromEntries(d.map(p=>[p.id,p.nome]));fotos=Object.fromEntries(d.map(p=>[p.id,p.foto]))}
+const salvaC=()=>{try{localStorage.setItem("zc-"+me.id,JSON.stringify({me,people}))}catch(e){}};
+async function loadPeople(){const {data=[]}=await sb.from("profiles").select("id,nome,foto").eq("aprovado",true).order("nome");setPeople(data);salvaC()}
 async function start(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session) return authView();
- const {data}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
- me=data;
- if(!me) return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.");
- if(!me.aprovado) return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.");
- await loadPeople();await loadMsgs();try{seen=JSON.parse(localStorage.getItem("zn-"+me.id)||"{}")}catch(e){seen={}}shell();live();notifRefresh();setTimeout(prefetch,500);
+ const uid=session.user.id;let c=null;try{c=JSON.parse(localStorage.getItem("zc-"+uid)||"null")}catch(e){}
+ const rapido=!!(c&&c.me&&c.me.id==uid&&c.me.aprovado);
+ if(rapido){me=c.me;setPeople(c.people||[]);msgs=[];lidos=lerJ("zl-"+uid);seen=lerJ("zn-"+uid);shell();live();setTimeout(prefetch,300)}
+ const [pr,pp,mm]=await Promise.all([
+  sb.from("profiles").select("*").eq("id",uid).maybeSingle(),
+  sb.from("profiles").select("id,nome,foto").eq("aprovado",true).order("nome"),
+  sb.from("mensagens").select("*").order("criado_em",{ascending:false}).limit(400)]);
+ const novo=pr.data;
+ if(!novo){try{localStorage.removeItem("zc-"+uid)}catch(e){}return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.")}
+ if(!novo.aprovado){try{localStorage.removeItem("zc-"+uid)}catch(e){}me=novo;return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.")}
+ const trocou=rapido&&novo.role!=me.role;
+ me=novo;setPeople(pp.data||[]);msgs=(mm.data||[]).reverse();
+ lidos=lerJ("zl-"+uid);if(!lidos._){lidos._=msgs.length?msgs[msgs.length-1].criado_em:"0";salvaL()}
+ seen=lerJ("zn-"+uid);salvaC();
+ if(!rapido){shell();live();notifRefresh();setTimeout(prefetch,500)}
+ else{if(trocou)shell();else{const av=$("#av");if(av)av.innerHTML=avaF(me.nome,me.foto,40)}badges();notifRefresh();if(tab=="chat")vChat()}
 }
-function out(){sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
+function out(){try{localStorage.removeItem("zc-"+me.id)}catch(e){}sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
 function msgView(t,p){
  app.innerHTML=`<div class="center"><h1>${t}</h1><p class="mut">${p}</p><button class="btn" id="v">Verificar de novo</button><p></p><button class="btn g" id="x">Sair</button></div>`;
  $("#v").onclick=start;$("#x").onclick=out;
@@ -227,7 +244,9 @@ function drawCal(){
  $("#nx").onclick=()=>{cur=cur.m<11?{y:cur.y,m:cur.m+1}:{y:cur.y+1,m:0};anim=true;fromCache();$("#m").classList.add("a");setTimeout(()=>$("#m").classList.remove("a"),320);load()};
  document.querySelectorAll(".d").forEach(b=>b.onclick=()=>{sel=b.dataset.d;form=false;drawSheet()});
 }
-function closeSheet(){const e=$("#sh");e.classList.remove("open");delete e.dataset.k;$("#bd").classList.remove("open")}
+let ot=0;
+function openSheet(){const t=++ot;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(t!=ot)return;$("#sh").classList.add("open");$("#bd").classList.add("open")}))}
+function closeSheet(){ot++;const e=$("#sh");e.classList.remove("open");delete e.dataset.k;$("#bd").classList.remove("open");if(window.pr){window.pr=0;location.reload()}}
 $("#bd").onclick=()=>{sel=null;form=false;closeSheet()};
 (()=>{const sh=$("#sh"),bd=$("#bd");let y0=0,dy=0,on=false;
  const x=()=>matchMedia("(min-width:700px)").matches?"-50%":"0";
@@ -261,9 +280,11 @@ function drawSheet(auto){
    if(confirm(t.serie_id?"Excluir só esta manutenção?":"Excluir esta manutenção?")){await sb.from("manutencoes").delete().eq("id",t.id);sig="";load()}});
   wire();tk();
  }
- sh.classList.add("open");$("#bd").classList.add("open");
+ openSheet();
 }
-const avaF=(n,f,z=32)=>`<span class="ava" style="width:${z}px;height:${z}px;font-size:${z*.42|0}px">${f?`<img src="${esc(f)}" alt="">`:esc((n||"?")[0].toUpperCase())}</span>`;
+const fcache=new Map();
+const fU=f=>{if(!f||f.slice(0,5)!="data:")return f||"";let u=fcache.get(f);if(u)return u;try{const b=atob(f.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);u=URL.createObjectURL(new Blob([a],{type:"image/jpeg"}))}catch(e){u=f}fcache.set(f,u);return u};
+const avaF=(n,f,z=32)=>`<span class="ava" style="width:${z}px;height:${z}px;font-size:${z*.42|0}px">${f?`<img src="${esc(fU(f))}" alt="" decoding="async">`:esc((n||"?")[0].toUpperCase())}</span>`;
 const ava=(id,z)=>avaF(names[id],fotos[id],z);
 function redim(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const z=192,c=document.createElement("canvas");c.width=c.height=z;const w=im.naturalWidth,h=im.naturalHeight,l=Math.min(w,h);c.getContext("2d").drawImage(im,(w-l)/2,(h-l)/2,l,l,0,0,z,z);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.82))};im.onerror=no;im.src=u})}
 async function salvaFoto(d){const {error}=await sb.rpc("atualizar_foto",{p_foto:d});if(error)return alert(error.message);me.foto=d;fotos[me.id]=d;$("#av").innerHTML=avaF(me.nome,d,40);perfil()}
@@ -275,7 +296,7 @@ function perfil(){
  if(me.foto)$("#rf2").onclick=()=>salvaFoto(null);
  $("#sx").onclick=()=>{if(confirm("Sair da conta?"))out()};
  $("#cf2").onclick=settingsSheet;
- sh.classList.add("open");$("#bd").classList.add("open");
+ openSheet();
 }
 const FORMAS=["Pix","Dinheiro","Cartão de débito","Cartão de crédito","Transferência","Boleto","Outro"];
 function datas(d0,f,n){const [y,m,d]=d0.split("-").map(Number),o=[];
@@ -349,7 +370,7 @@ async function fixasSheet(){
  sh.querySelectorAll("[data-fe]").forEach(b=>b.onclick=()=>{const f=data.find(x=>x.id==b.dataset.fe);fx={id:f.id,dias:[...f.dias]};fixasSheet()});
  if(ed)$("#fcn").onclick=()=>{fx={id:null,dias:[1,2,3,4,5]};fixasSheet()};
  sh.querySelectorAll("[data-fx]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover esta tarefa fixa? Ela deixa de aparecer a partir de hoje."))return;const {error}=await sb.rpc("remover_tarefa_fixa",{mid:b.dataset.fx});if(error)return alert(error.message);fixasSheet();vTarefas(2)});
- $("#fc").onclick=closeSheet;sh.classList.add("open");$("#bd").classList.add("open");
+ $("#fc").onclick=closeSheet;openSheet();
 }
 let nt={man:[],fin:null},seen={},ntT;
 const nr=()=>{clearTimeout(ntT);ntT=setTimeout(notifRefresh,400)};
@@ -384,7 +405,7 @@ function notifSheet(){
  sh.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{const [a,k]=e.dataset.go.split(":");closeSheet();
   if(a=="agenda"){const n=new Date();cur={y:n.getFullYear(),m:n.getMonth()}}
   go(a);if(a=="agenda")sel=hojeD();if(a=="chat"){conv=k;vChat()}});
- sh.classList.add("open");$("#bd").classList.add("open");marcaVistas();
+ openSheet();marcaVistas();
 }
 let histD=null,pesD=null,agC={},aberto={};
 const SK='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
@@ -410,8 +431,9 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
 }
-const APP_V="2.5";
+const APP_V="2.6";
 const NOTAS=[
+ ["2.6","App mais rápido: abre direto com os dados salvos no aparelho e atualiza em seguida.|Menus e telas deslizam de forma mais suave (menos travadas).|Fotos de perfil carregam mais leve.|Novas versões do app passam a ser instaladas sozinhas."],
  ["2.5","Dá para fechar os menus de baixo arrastando toda a faixa do topo (a barrinha e o título), não só a barrinha."],
  ["2.4","Os menus que sobem de baixo (como o do dia no calendário) agora fecham arrastando a barrinha do topo para baixo."],
  ["2.3","Manutenção de dia todo agora aparece no calendário com o ícone ⏳ e ocupa um só lugar (antes aparecia como manhã e tarde ao mesmo tempo)."],
@@ -433,7 +455,7 @@ function settingsSheet(){
  sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">Configurações</h3><div class="mn row" id="dm" style="cursor:pointer"><span>🌙 Modo escuro</span><span class="sw ${isDark()?"on":""}"><i></i></span></div><div class="mn row" id="nt2" style="cursor:pointer"><span>🆕 Notas de atualização</span><span class="mut">v${APP_V} ›</span></div><button class="btn g" id="cb2">Voltar</button>`;
  $("#dm").onclick=()=>{setTheme(!isDark());$("#dm .sw").classList.toggle("on",isDark())};
  $("#nt2").onclick=notasSheet;$("#cb2").onclick=perfil;
- sh.classList.add("open");$("#bd").classList.add("open");
+ openSheet();
 }
 function notasSheet(){
  const sh=$("#sh");
@@ -471,7 +493,7 @@ function pagSheet(t){
  sh.innerHTML=`<div class="grab"></div><h3 style="text-transform:none">${t.pago?"Pagamento":"Confirmar recebimento"}</h3><p class="mut" style="margin-top:-8px">${esc(t.titulo)}</p><input class="in" id="vl" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Valor pago (R$)" value="${t.valor??t.valor_estimado??""}"><select class="in" id="fp">${FORMAS.map(x=>`<option ${x==t.forma_pagamento?"selected":""}>${x}</option>`).join("")}</select><button class="btn" id="ps">${t.pago?"Salvar":"Confirmar recebimento"}</button>${t.pago?'<p></p><button class="btn r" id="pn">Marcar como não pago</button>':""}<p></p><button class="btn g" id="pc">Fechar</button>`;
  const salva=async pg=>{if(t.pago&&!confirm("Este recebimento já foi confirmado. Alterar mesmo assim?"))return;const vl=pg&&$("#vl").value!==""?+$("#vl").value:null,fp=pg?$("#fp").value:null;t.pago=pg;t.valor=vl;t.forma_pagamento=fp;closeSheet();drawHist();const {error}=await sb.rpc("atualizar_pagamento",{mid:t.id,p_pago:pg,p_valor:vl,p_forma:fp});if(error)alert(error.message);hsig="";vHist()};
  $("#ps").onclick=()=>salva(true);if(t.pago)$("#pn").onclick=()=>salva(false);$("#pc").onclick=closeSheet;
- sh.classList.add("open");$("#bd").classList.add("open");
+ openSheet();
 }
 function pessoaSheet(p,st){
  sel=null;form=false;const sh=$("#sh"),o=st[p.id]||{n:0,run:0},eu=p.id==me.id,adm=p.role=="admin";
@@ -487,7 +509,7 @@ function pessoaSheet(p,st){
  on("#pd",async()=>{if(confirm(`Remover o cargo de administrador de ${p.nome}?`))fim(await sb.from("profiles").update({role:"funcionario"}).eq("id",p.id))});
  on("#px",async()=>{if(confirm(`Remover ${p.nome}?`))fim(await sb.from("profiles").delete().eq("id",p.id))});
  on("#pc",closeSheet);on("#pm",()=>{closeSheet();go("chat");conv=p.id;vChat()});
- sh.classList.add("open");$("#bd").classList.add("open");
+ openSheet();
 }
 function addMsg(m){const d=$("#msgs");if(!d)return;const me_=m.user_id==me.id;
  d.insertAdjacentHTML("beforeend",`<div class="bb ${me_?"me":""}">${me_||conv!="g"?"":`<small>${ava(m.user_id,18)}${esc(names[m.user_id]||"—")}</small>`}${esc(m.texto)}<i>${hhmm(m.criado_em)}</i></div>`);d.scrollTop=d.scrollHeight}
@@ -541,12 +563,16 @@ function drawPes(){const {data,st}=pesD;
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState!="visible"||!me||!me.aprovado||!$("#m"))return;
+ if(window.pr){window.pr=0;location.reload();return}
  sig="";tsig="";hsig="";
  loadMsgs().then(()=>{badges();if(tab=="chat"){if(conv==null)vChatList();else if(!$("#ci")||!$("#ci").value)vConv()}});
  const f={agenda:load,hist:vHist,tarefas:vTarefas,pessoas:vPessoas}[tab];if(f)f();
  notifRefresh();
 });
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||rl)return;const f=document.activeElement,digitando=f&&/INPUT|TEXTAREA/.test(f.tagName)&&f.value;
+  if($("#sh").classList.contains("open")||digitando){window.pr=1;return}rl=true;location.reload()});
+ navigator.serviceWorker.register("sw.js")}
 if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){
  $("#tipt").textContent=/iphone|ipad/i.test(navigator.userAgent)?"Para instalar: toque em Compartilhar e depois em “Adicionar à Tela de Início”.":"Para instalar: abra o menu do navegador e toque em “Instalar app”.";
  $("#tip").style.display="block";
