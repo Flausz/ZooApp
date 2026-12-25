@@ -98,6 +98,12 @@ h4{margin:26px 0 6px;font-size:18px;font-weight:800;letter-spacing:-.01em;displa
 .d.hoje{background:var(--pri);box-shadow:0 0 0 2px var(--pri)}.d.hoje .n,.d.hoje .n b{color:#fff}.d.hoje.me .n::after{background:var(--am)}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mut)}.lg span{display:flex;align-items:center;gap:6px}.lg i{width:18px;height:18px;border-radius:5px;background:linear-gradient(var(--c1) 50%,var(--c2) 50%)}.lg .v{width:8px;height:8px;border-radius:50%;background:var(--lk)}
 .ins{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 4px 10px 14px;margin-top:22px;font-size:15px}.ins span{flex:1}.ins button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;flex:none}
+/* busca por cliente */
+[hidden]{display:none!important}
+.bu{position:relative;margin-bottom:14px;max-width:420px;width:100%}.bu>.ic{position:absolute;left:14px;top:15px;color:var(--mut);pointer-events:none}.bu .in{margin:0;padding:12px 50px 12px 44px;-webkit-appearance:none;appearance:none}.bu .in::-webkit-search-cancel-button{display:none}
+#bx{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--mut);display:grid;place-items:center;padding:0}
+#bs{margin:0 0 6px;font-size:18px;font-weight:800;letter-spacing:-.01em}#bs:empty{display:none}
+button.cr{width:100%;border:0;border-bottom:1px solid var(--bd);text-align:left}button.cr .dt{flex:none;font-weight:600;font-size:15px}
 /* trabalho em andamento */
 .run{background:var(--pri);color:#fff}.run .mut{color:#fff}.run :is(.ok,.no,.pm){background:#0c143347;color:#fff}.mn.run .btn.q.g{color:#fff}
 .tm{font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:16px 0 2px}
@@ -172,7 +178,7 @@ main{padding:28px 28px 32px}.mh h2,main[data-aba=pessoas]::before{font-size:34px
 .cl,.conv .cl{flex-basis:360px}
 .doca #app{padding-right:384px}.doca #bd{display:none}.doca #sh{width:384px;background:var(--card);padding:28px 22px;transition:none}.doca #sh[data-v=dia] .fx{display:none}
 .doca #sh :is(.mn:not(.run),.seg,.chip:not(.on),.btn.g:not(.q),.fx){background:var(--bg)}.doca #sh .mn .btn.g{background:none}.doca #nm{box-shadow:0 0 0 16px var(--card),0 40px 0 16px var(--card)}
-.doca main{display:flex;flex-direction:column}.doca .cal.k{flex:1;grid-auto-rows:minmax(92px,1fr)}.doca .d{min-height:0}.doca :is(.hojl,.ins){display:none}
+.doca main,.doca #mc{display:flex;flex-direction:column}.doca #mc{flex:1}.doca .cal.k{flex:1;grid-auto-rows:minmax(92px,1fr)}.doca .d{min-height:0}.doca :is(.hojl,.ins){display:none}
 .doca .d.hoje:not(.sel){background:var(--card);box-shadow:none}.doca .d.hoje:not(.sel) .n{color:inherit;padding-block:4px}.doca .d.hoje:not(.sel) .n b{background:var(--pri);color:#fff;border-radius:7px;padding:1px 7px;margin-left:-6px}.doca .d.hoje.me:not(.sel) .n::after{background:var(--lk)}
 .doca .d.sel{background:var(--pri);box-shadow:0 0 0 3px var(--pri)}.doca .d.sel .n,.doca .d.sel .n b{color:#fff}.doca .d.sel.me .n::after{background:var(--am)}
 }
@@ -207,7 +213,7 @@ repete:'<path d="M4 11V9.500a3 3 0 0 1 3-3h12M16 3.500l3 3-3 3M20 13v1.500a3 3 0
 ajustes:'<path d="M4 7.500h8M18 7.500h2M4 16.500h2M12 16.500h8"/><circle cx="15" cy="7.500" r="2.800"/><circle cx="9" cy="16.500" r="2.800"/>',lua:'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
 notas:'<path d="M14 3.500H8a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7.500zM9.500 12.500h5M9.500 16h5"/>',editar:'<path d="m4.500 19.500 1-4.500L15.500 5l3.500 3.500L9 18.500zM13 7.500l3.500 3.500"/>',
 lixo:'<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10.500 11v5.500M13.500 11v5.500"/>',foto:'<path d="M5 7.500h3L9.500 5h5L16 7.500h3a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18V9A1.500 1.500 0 0 1 5 7.500z"/><circle cx="12" cy="13" r="3.300"/>',
-sair:'<path d="M13 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M10 12h10M16.500 8.500 20 12l-3.500 3.500"/>',baixar:'<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 20h14"/>'};
+busca:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>',sair:'<path d="M13 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M10 12h10M16.500 8.500 20 12l-3.500 3.500"/>',baixar:'<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 20h14"/>'};
 const ic=(n,z=20)=>`<svg class="ic" width="${z}" height="${z}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const vazioH=(n,t)=>`<div class="vz">${ic(n,44)}${t}</div>`;
 // Janela de aviso/confirmação do próprio app. ops: [texto, valor, classe]; devolve o valor ou null
@@ -291,7 +297,7 @@ function shell(){
 function go(k){
  tab=k;app.classList.remove("conv");ajusta();sel=null;closeSheet();anim=true;sig="";tsig="";if(k=="tarefas")tdia=okDay(hojeD());
  document.querySelectorAll("nav button").forEach(b=>{const s=b.dataset.k==k;b.classList.toggle("on",s);s?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");if(s)$("#ttl").textContent=b.querySelector("span").textContent});
- const m=$("#m");m.dataset.aba=k;m.className=k=="chat"?"chat":"a";m.scrollTop=0;setTimeout(()=>m.classList.remove("a"),320);
+ const m=$("#m");m.innerHTML=bq="";m.dataset.aba=k;m.className=k=="chat"?"chat":"a";m.scrollTop=0;setTimeout(()=>m.classList.remove("a"),320);
  if(k=="chat")conv=null;badges();
  const hit=k=="agenda"?fromCache():k=="hist"?!!(histC[hk()]&&(drawHist(),hsig=hk()+JSON.stringify(histC[hk()]),1)):k=="pessoas"?!!(pesD&&(drawPes(),1)):k=="tarefas"?!!(td.dia&&td.dia==tdia&&(drawT(),1)):true;if(!hit)m.innerHTML=SK;
  ({agenda:load,chat:vChat,hist:vHist,tarefas:vTarefas,pessoas:vPessoas})[k]();
@@ -333,7 +339,7 @@ function drawCal(){
   c+=`<button class="d ${k==hoje?"hoje":k<hoje?"old":""} ${a.some(meu)?"me":""} ${k==sel?"sel":""} ${dd&&(mn||tr)?"t3":""}" data-d="${k}" aria-label="Dia ${d}${rot?": "+rot:""}"><span class="n"><b>${d}</b></span><span class="ms">${dd?bl("dia")+(mn?bl("manha"):"")+(tr?bl("tarde"):""):bl("manha")+bl("tarde")}</span></button>`;
  }
  const mt=new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
- $("#m").innerHTML=`<div class="mh"><button id="pv" aria-label="Mês anterior">${ic("esq")}</button><h2>${mt}</h2><button id="nx" aria-label="Próximo mês">${ic("dir")}</button>${key(y,m,1).slice(0,7)==hoje.slice(0,7)?"":`<button id="hj">Hoje</button>`}</div><div class="cal">${["seg","ter","qua","qui","sex","sáb"].map(x=>`<span class="dw">${x}</span>`).join("")}</div><div class="cal k">${c}</div><div class="lg"><span><i style="--c1:var(--am);--c2:var(--bd)"></i>Manhã</span><span><i style="--c1:var(--bd);--c2:var(--pm)"></i>Tarde</span><span><i style="--c1:var(--dd);--c2:var(--dd)"></i>Dia todo</span><span><i class="v"></i>Você participa</span></div>${key(y,m,1).slice(0,7)==hoje.slice(0,7)?hojeH():""}${insH()}`;
+ tela(`<div class="mh"><button id="pv" aria-label="Mês anterior">${ic("esq")}</button><h2>${mt}</h2><button id="nx" aria-label="Próximo mês">${ic("dir")}</button>${key(y,m,1).slice(0,7)==hoje.slice(0,7)?"":`<button id="hj">Hoje</button>`}</div><div class="cal">${["seg","ter","qua","qui","sex","sáb"].map(x=>`<span class="dw">${x}</span>`).join("")}</div><div class="cal k">${c}</div><div class="lg"><span><i style="--c1:var(--am);--c2:var(--bd)"></i>Manhã</span><span><i style="--c1:var(--bd);--c2:var(--pm)"></i>Tarde</span><span><i style="--c1:var(--dd);--c2:var(--dd)"></i>Dia todo</span><span><i class="v"></i>Você participa</span></div>${key(y,m,1).slice(0,7)==hoje.slice(0,7)?hojeH():""}${insH()}`);
  const ix=$("#ix");if(ix)ix.onclick=()=>{try{localStorage.setItem("zi","1")}catch(e){}ix.parentNode.remove()};const hj=$("#hj");if(hj)hj.onclick=()=>{cur={y:now.getFullYear(),m:now.getMonth()};sel=doca()?hoje:null;anim=true;fromCache();load()};
  document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{sel=hoje;form=false;drawSheet()});tk();
  $("#pv").onclick=()=>{cur=cur.m?{y:cur.y,m:cur.m-1}:{y:cur.y-1,m:11};if(doca()&&!form)sel=diaP();anim=true;fromCache();$("#m").classList.add("a");setTimeout(()=>$("#m").classList.remove("a"),320);load()};
@@ -384,6 +390,31 @@ function drawSheet(auto){
   wire();tk();
  }
  openSheet();
+}
+// Busca por cliente em todos os meses: a agenda mostra o que falta fazer; o histórico, as concluídas
+let bq="",bn=0;
+const liso=x=>(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(),buscando=()=>liso(bq).length>1;
+const dtC=d=>new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short",...(d.slice(0,4)==hoje.slice(0,4)?{}:{year:"numeric"})});
+// Só o miolo é redesenhado, para o campo não perder o foco quando chega atualização
+function tela(h){
+ if(!$("#mc")){$("#m").innerHTML=`<div class="bu">${ic("busca",20)}<input class="in" id="bq" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Buscar cliente" aria-label="Buscar cliente"><button id="bx" aria-label="Limpar busca" hidden>${ic("x",20)}</button></div><p id="bs" role="status"></p><div id="br"></div><div id="mc"></div>`;
+  const i=$("#bq");let e;i.oninput=()=>{bq=i.value;$("#bx").hidden=!bq;clearTimeout(e);e=setTimeout(busca,250)};$("#bx").onclick=()=>{i.value="";i.oninput();i.focus()}}
+ $("#mc").innerHTML=h;busca()}
+async function busca(){
+ const n=++bn,on=buscando(),ag=tab=="agenda",r=$("#br"),st=$("#bs");if(!r)return;
+ $("#mc").hidden=on;if(!on){r.innerHTML=st.textContent="";return}
+ if(!r.innerHTML)st.textContent="Buscando…";
+ // "_" aceita qualquer letra, para "joao" achar "João"; o filtro abaixo confere sem acento
+ const q=sb.from("manutencoes").select("*").ilike("cliente","%"+liso(bq).replace(/[^bdfghj-mp-tv-z0-9]/g,"_")+"%");
+ // shortcut: até 200 resultados, paginar se um cliente passar disso
+ const {data,error}=await(ag?q.neq("status","concluida"):q.eq("status","concluida")).order("dia",{ascending:ag}).limit(200);
+ if(n!=bn||!r.isConnected)return;
+ if(error){r.innerHTML="";st.textContent="Não foi possível buscar. Confira a internet e tente de novo.";return}
+ const l=data.filter(t=>liso(t.cliente).includes(liso(bq))),k=l.length;
+ st.textContent=k?`${k} ${k==1?"manutenção":"manutenções"} ${ag?"por fazer":k==1?"concluída":"concluídas"}`:"";
+ r.innerHTML=!k?vazioH(ag?"agenda":"hist",`Nenhuma manutenção ${ag?"por fazer":"concluída"} para “${esc(bq.trim())}”.`):ag?l.map(t=>`<button class="mn cr" data-ir="${t.dia}"><span class="tile ${perC(t.periodo)}"></span><span class="grow"><b>${esc(t.titulo)}</b><span class="mut" style="display:block">${esc(t.cliente)} · ${perN[t.periodo]}${t.status=="andamento"?" · em andamento":""}</span></span><span class="dt">${dtC(t.dia)}</span></button>`).join(""):`<div class="hl">${l.map(cartaoH).join("")}</div>`;
+ if(!ag)return ligaH(r,l);
+ r.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const d=b.dataset.ir;cur={y:+d.slice(0,4),m:d.slice(5,7)-1};sel=d;form=false;anim=true;load()});
 }
 const fcache=new Map();
 const fU=f=>{if(!f||f.slice(0,5)!="data:")return f||"";let u=fcache.get(f);if(u)return u;try{const b=atob(f.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);u=URL.createObjectURL(new Blob([a],{type:"image/jpeg"}))}catch(e){u=f}fcache.set(f,u);return u};
@@ -536,8 +567,9 @@ async function prefetch(){
  {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
   const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
 }
-const APP_V="3.0";
+const APP_V="3.1";
 const NOTAS=[
+ ["3.1","Busca por cliente na Agenda: mostra o que ainda falta fazer para ele, em qualquer mês. Tocar em um resultado abre o dia.|Busca por cliente no Histórico: mostra as manutenções concluídas de todos os meses.|A busca aceita parte do nome e funciona com ou sem acento."],
  ["3.0","Visual novo em todas as telas, nos modos claro e escuro, com ícones próprios no lugar dos emojis.|No calendário, cada dia tem duas metades: a manhã em cima, em amarelo, e a tarde embaixo, em azul-marinho. O dia todo ocupa o bloco inteiro.|No computador, o menu fica à esquerda e o dia escolhido fica aberto ao lado do mês. O chat mostra a lista e a conversa juntas.|Com mouse, iniciar e finalizar são botões. No celular, continua arrastando.|A manutenção em andamento aparece em um cartão azul, com o cronômetro grande.|Ao excluir uma manutenção que se repete, dá para escolher entre só esta ou esta e as próximas.|Botão Hoje para voltar ao mês atual.|Correção: fechar a ficha de uma pessoa não recarrega mais o app."],
  ["2.6","App mais rápido: abre direto com os dados salvos no aparelho e atualiza em seguida.|Menus e telas deslizam de forma mais suave (menos travadas).|Fotos de perfil carregam mais leve.|Novas versões do app passam a ser instaladas sozinhas."],
  ["2.5","Dá para fechar os menus de baixo arrastando toda a faixa do topo (a barrinha e o título), não só a barrinha."],
@@ -580,20 +612,24 @@ let hf="todas",hc={y:now.getFullYear(),m:now.getMonth()},histC={},hsig="";
 const hk=()=>hc.y+"-"+hc.m;
 const dur=t=>{if(!t.iniciada_em||!t.concluida_em)return"—";const s=Math.max(0,Math.round((new Date(t.concluida_em)-new Date(t.iniciada_em))/1e3)),h=s/3600|0,m=s%3600/60|0;return h?`${h}h ${p2(m)}min`:`${m}min ${p2(s%60)}s`};
 async function fetchHist(y,m){const {data}=await sb.from("manutencoes").select("*").gte("dia",key(y,m,1)).lte("dia",key(y,m,new Date(y,m+1,0).getDate())).order("dia",{ascending:false});if(data)histC[y+"-"+m]=data;return data}
-async function vHist(){const d=await fetchHist(hc.y,hc.m);if(tab!="hist"||!d)return;const sg=hk()+JSON.stringify(d);if(sg==hsig)return;hsig=sg;drawHist()}
+async function vHist(){const d=await fetchHist(hc.y,hc.m);if(tab!="hist"||!d)return;const sg=hk()+JSON.stringify(d);if(sg==hsig&&!buscando())return;hsig=sg;drawHist()}
 function histNav(){hsig="";if(histC[hk()]){drawHist();hsig=hk()+JSON.stringify(histC[hk()])}vHist()}
+const cartaoH=t=>`<div class="mn"><div class="row"><span class="tgs"><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span>${finTag(t)}</span><span class="mut">${dtC(t.dia)}</span></div><b class="tl">${esc(t.titulo)}</b>${cliH(t)}${t.descricao?`<div class="mut ln">${esc(t.descricao)}</div>`:""}<div class="mut ln">${eq(t).map(i=>ava(i,24)).join("")} ${esc(eq(t).map(i=>names[i]||"—").join(", "))}</div><div class="mut ln">${ic("tempo",17)}${dur(t)}</div>${finLines(t)}${(!t.pago||isAdm())?`<div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn s g" data-p="${t.id}">${t.pago?"Editar pagamento":"Confirmar recebimento"}</button>${isAdm()?`<button class="btn s r" data-hx="${t.id}">Excluir</button>`:""}</div>`:""}</div>`;
+function ligaH(r,l){
+ r.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pagSheet(l.find(t=>t.id==b.dataset.p)));
+ r.querySelectorAll("[data-hx]").forEach(b=>b.onclick=async()=>{const t=l.find(x=>x.id==b.dataset.hx);if(!await certeza("Excluir do histórico?",`“${t.titulo}” será excluída. Isso não pode ser desfeito.`,"Excluir"))return;
+  const hq=t.dia.slice(0,4)+"-"+(+t.dia.slice(5,7)-1);histC[hq]=(histC[hq]||[]).filter(x=>x.id!=t.id);drawHist();const {error}=await sb.from("manutencoes").delete().eq("id",t.id);if(error)aviso(error.message);hsig="";vHist()});
+}
 function drawHist(){
- const A=isAdm(),all=histC[hk()]||[],done=all.filter(t=>t.status=="concluida"),dev=done.filter(t=>!t.pago),ab=all.length-done.length;
+ const all=histC[hk()]||[],done=all.filter(t=>t.status=="concluida"),dev=done.filter(t=>!t.pago),ab=all.length-done.length;
  const sm=(x,f)=>x.reduce((r,t)=>r+(+f(t)||0),0),est=sm(all.filter(t=>!t.pago),t=>t.valor_estimado),rec=sm(all.filter(t=>t.pago),t=>t.valor),devV=sm(dev,t=>t.valor_estimado),l=hf=="np"?dev:done;
  const mt=new Date(hc.y,hc.m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
- $("#m").innerHTML=`<div class="mh"><button id="hp" aria-label="Mês anterior">${ic("esq")}</button><h2>${mt}</h2><button id="hn" aria-label="Próximo mês">${ic("dir")}</button></div>`+
+ tela(`<div class="mh"><button id="hp" aria-label="Mês anterior">${ic("esq")}</button><h2>${mt}</h2><button id="hn" aria-label="Próximo mês">${ic("dir")}</button></div>`+
  (`<div class="sum"><div class="box w"><span class="mut">Estimado no mês</span><b>${brl(est)}</b><small>Ainda não confirmado como recebido${ab?` · inclui ${ab} ainda agendada${ab==1?"":"s"}`:""}</small></div><div class="box"><span class="mut">Recebido</span><b class="gn">${brl(rec)}</b></div><div class="box"><span class="mut">Devendo</span><b class="rd">${brl(devV)}</b><small>${dev.length} concluída${dev.length==1?"":"s"}</small></div></div><div class="seg"><button class="${hf=="todas"?"on":""}" id="h1">Todas (${done.length})</button><button class="${hf=="np"?"on":""}" id="h2">Devendo (${dev.length})</button></div>`)+
- (l.length?`<div class="hl">`+l.map(t=>`<div class="mn"><div class="row"><span class="tgs"><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span>${finTag(t)}</span><span class="mut">${new Date(t.dia+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span></div><b class="tl">${esc(t.titulo)}</b>${cliH(t)}${t.descricao?`<div class="mut ln">${esc(t.descricao)}</div>`:""}<div class="mut ln">${eq(t).map(i=>ava(i,24)).join("")} ${esc(eq(t).map(i=>names[i]||"—").join(", "))}</div><div class="mut ln">${ic("tempo",17)}${dur(t)}</div>${finLines(t)}${(!t.pago||A)?`<div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn s g" data-p="${t.id}">${t.pago?"Editar pagamento":"Confirmar recebimento"}</button>${A?`<button class="btn s r" data-hx="${t.id}">Excluir</button>`:""}</div>`:""}</div>`).join("")+"</div>":vazioH(hf=="np"?"feito":"hist",hf=="np"?"Ninguém devendo neste mês.":"Nenhuma manutenção concluída neste mês."));
+ (l.length?`<div class="hl">`+l.map(cartaoH).join("")+"</div>":vazioH(hf=="np"?"feito":"hist",hf=="np"?"Ninguém devendo neste mês.":"Nenhuma manutenção concluída neste mês.")));
  $("#hp").onclick=()=>{hc=hc.m?{y:hc.y,m:hc.m-1}:{y:hc.y-1,m:11};histNav()};$("#hn").onclick=()=>{hc=hc.m<11?{y:hc.y,m:hc.m+1}:{y:hc.y+1,m:0};histNav()};
  $("#h1").onclick=()=>{hf="todas";drawHist()};$("#h2").onclick=()=>{hf="np";drawHist()};
- document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pagSheet(all.find(t=>t.id==b.dataset.p)));
- document.querySelectorAll("[data-hx]").forEach(b=>b.onclick=async()=>{const t=all.find(x=>x.id==b.dataset.hx);if(!await certeza("Excluir do histórico?",`“${t.titulo}” será excluída. Isso não pode ser desfeito.`,"Excluir"))return;
-  const hq=t.dia.slice(0,4)+"-"+(+t.dia.slice(5,7)-1);histC[hq]=(histC[hq]||[]).filter(x=>x.id!=t.id);drawHist();const {error}=await sb.from("manutencoes").delete().eq("id",t.id);if(error)aviso(error.message);hsig="";vHist()});
+ ligaH($("#mc"),all);
 }
 function pagSheet(t){
  sel=null;form=false;const sh=$("#sh");
