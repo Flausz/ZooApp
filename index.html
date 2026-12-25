@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="ZooApp">
 <link rel="preconnect" href="https://udmiyytnwscrtimoplgt.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource-variable/hanken-grotesk@5.1.0/files/hanken-grotesk-latin-wght-normal.woff2">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>const isDark=()=>document.documentElement.dataset.theme=="dark";
@@ -98,6 +99,9 @@ h4{margin:26px 0 6px;font-size:18px;font-weight:800;letter-spacing:-.01em;displa
 .d.hoje{background:var(--pri);box-shadow:0 0 0 2px var(--pri)}.d.hoje .n,.d.hoje .n b{color:#fff}.d.hoje.me .n::after{background:var(--am)}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mut)}.lg span{display:flex;align-items:center;gap:6px}.lg i{width:18px;height:18px;border-radius:5px;background:linear-gradient(var(--c1) 50%,var(--c2) 50%)}.lg .v{width:8px;height:8px;border-radius:50%;background:var(--lk)}
 .ins{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 4px 10px 14px;margin-top:22px;font-size:15px}.ins span{flex:1}.ins button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;flex:none}
+/* resposta imediata ao toque; "manipulation" evita o zoom de toque duplo nas setas do mês */
+body{touch-action:manipulation}:is(.d,.cr,.tk,.mh button,nav button,.seg button,#bell,#av):active{opacity:.6}
+#mc[aria-busy]>:not(.mh){opacity:.35;pointer-events:none}
 /* busca por cliente */
 [hidden]{display:none!important}
 .bu{position:relative;margin-bottom:14px;max-width:420px;width:100%}.bu>.ic{position:absolute;left:14px;top:15px;color:var(--mut);pointer-events:none}.bu .in{margin:0;padding:12px 50px 12px 44px;-webkit-appearance:none;appearance:none}.bu .in::-webkit-search-cancel-button{display:none}
@@ -244,20 +248,24 @@ const isAdm=()=>me.role=="admin";
 const lerJ=k=>{try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return{}}};
 function setPeople(d){people=d;names=Object.fromEntries(d.map(p=>[p.id,p.nome]));fotos=Object.fromEntries(d.map(p=>[p.id,p.foto]))}
 const salvaC=()=>{try{localStorage.setItem("zc-"+me.id,JSON.stringify({me,people}))}catch(e){}};
+const limpaC=u=>{try{localStorage.removeItem("zc-"+u);localStorage.removeItem("za-"+u)}catch(e){}};
+const semRede=()=>{if(!$(".toast"))toast("Sem conexão. A tela atualiza quando a internet voltar.","tempo")};
 async function loadPeople(){const {data=[]}=await sb.from("profiles").select("id,nome,foto").eq("aprovado",true).order("nome");setPeople(data);salvaC()}
 async function start(){
- const {data:{session}}=await sb.auth.getSession();
- if(!session) return authView();
- const uid=session.user.id;let c=null;try{c=JSON.parse(localStorage.getItem("zc-"+uid)||"null")}catch(e){}
- const rapido=!!(c&&c.me&&c.me.id==uid&&c.me.aprovado);
- if(rapido){me=c.me;setPeople(c.people||[]);msgs=[];lidos=lerJ("zl-"+uid);seen=lerJ("zn-"+uid);shell();live();setTimeout(prefetch,300)}
+ // Desenha com o que está salvo no aparelho; a sessão e os dados novos são conferidos em seguida
+ const u0=lerJ(sb.auth.storageKey).user?.id,c=u0?lerJ("zc-"+u0):{},rapido=!!(c.me&&c.me.id==u0&&c.me.aprovado);
+ if(rapido){me=c.me;setPeople(c.people||[]);msgs=[];lidos=lerJ("zl-"+u0);seen=lerJ("zn-"+u0);const g=lerJ("za-"+u0);if(g.m)agC[g.m]??=g.d;shell();if(!navigator.onLine)semRede()}
+ const {data:{session},error}=await sb.auth.getSession();
+ if(!session)return rapido&&error?.name=="AuthRetryableFetchError"?semRede():authView();
+ const uid=session.user.id;if(rapido){live();setTimeout(prefetch,300)}
  const [pr,pp,mm]=await Promise.all([
   sb.from("profiles").select("*").eq("id",uid).maybeSingle(),
   sb.from("profiles").select("id,nome,foto").eq("aprovado",true).order("nome"),
   sb.from("mensagens").select("*").order("criado_em",{ascending:false}).limit(400)]);
+ if(pr.error||pp.error||mm.error)return rapido?semRede():msgView("Sem conexão","Confira a internet e tente de novo.");
  const novo=pr.data;
- if(!novo){try{localStorage.removeItem("zc-"+uid)}catch(e){}return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.")}
- if(!novo.aprovado){try{localStorage.removeItem("zc-"+uid)}catch(e){}me=novo;return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.")}
+ if(!novo){limpaC(uid);return msgView("Sem acesso","Seu cadastro foi removido. Fale com o responsável.")}
+ if(!novo.aprovado){limpaC(uid);me=novo;return msgView("Aguardando aprovação","Seu cadastro foi enviado. Quando for aprovado, o acesso é liberado.")}
  const trocou=rapido&&novo.role!=me.role;
  me=novo;setPeople(pp.data||[]);msgs=(mm.data||[]).reverse();
  lidos=lerJ("zl-"+uid);if(!lidos._){lidos._=msgs.length?msgs[msgs.length-1].criado_em:"0";salvaL()}
@@ -265,7 +273,7 @@ async function start(){
  if(!rapido){shell();live();notifRefresh();setTimeout(prefetch,500)}
  else{if(trocou)shell();else{const av=$("#av");if(av)av.innerHTML=avaF(me.nome,me.foto,38)}badges();notifRefresh();if(tab=="chat")vChat()}
 }
-function out(){try{localStorage.removeItem("zc-"+me.id)}catch(e){}sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
+function out(){limpaC(me?.id);sb.removeAllChannels();ch=null;sel=null;closeSheet();sb.auth.signOut({scope:"local"}).then(()=>{mode="in";tab="agenda";start()})}
 function msgView(t,p){semPainel();
  app.innerHTML=`<div class="center"><h1>${t}</h1><p class="mut">${p}</p><button class="btn" id="v">Verificar de novo</button><button class="btn g" id="x">Sair</button></div>`;
  $("#v").onclick=start;$("#x").onclick=out;
@@ -305,16 +313,18 @@ function go(k){
 function badges(){const c=$("#bg-chat");if(c)c.textContent=ut()||"";const b=$("#bgb");if(b){const n=nNovas();b.textContent=n>99?"99+":n||""}}
 
 function toast(t,i="feito"){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.innerHTML=ic(i,22);e.append(t);document.body.appendChild(e);setTimeout(()=>e.remove(),4300)}
+const junta=f=>{let i;return()=>{clearTimeout(i);i=setTimeout(f,150)}};
+const rtM=junta(()=>{if(tab=="agenda"&&!dragging){sig="";load()}if(tab=="pessoas")vPessoas();if(tab=="hist")vHist()}),rtT=junta(()=>{if(tab=="tarefas"&&!dragging)vTarefas()}),rtF=junta(()=>{if(tab=="tarefas"&&!dragging)vTarefas(2)});
 function live(){if(ch)return;ch=sb.channel("rt")
  .on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},p=>{
   if(p.eventType=="UPDATE"&&p.new.status=="concluida"&&isAdm())toast("Manutenção concluída: "+p.new.titulo);
-  if(tab=="agenda"&&!dragging){sig="";load()}if(tab=="pessoas")vPessoas();if(tab=="hist")vHist()})
+  rtM()})
  .on("postgres_changes",{event:"INSERT",schema:"public",table:"mensagens"},p=>{
   onMsg(p.new)})
  
- .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_dia"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
- .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},()=>{if(tab=="tarefas"&&!dragging)vTarefas()})
- .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_fixas"},()=>{if(tab=="tarefas"&&!dragging)vTarefas(2)})
+ .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_dia"},rtT)
+ .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},rtT)
+ .on("postgres_changes",{event:"*",schema:"public",table:"tarefas_fixas"},rtF)
  .on("postgres_changes",{event:"*",schema:"public",table:"manutencoes"},nr)
  
  .on("postgres_changes",{event:"*",schema:"public",table:"dias_finalizados"},nr)
@@ -322,12 +332,22 @@ function live(){if(ch)return;ch=sb.channel("rt")
 
 async function load(){
  const {y,m}=cur,a=key(y,m,1),b=key(y,m,new Date(y,m+1,0).getDate());
- const {data=[]}=await sb.from("manutencoes").select("*").gte("dia",a).lte("dia",b).neq("status","concluida").order("periodo");
- if(tab!="agenda")return;
- const s=JSON.stringify(data);if(s==sig&&!anim)return;sig=s;
- by={};data.forEach(t=>(by[t.dia]??=[]).push(t));agC[cur.y+"-"+cur.m]=data;
+ const {data}=await sb.from("manutencoes").select("*").gte("dia",a).lte("dia",b).neq("status","concluida").order("periodo"),k=y+"-"+m;
+ // sem sessão o banco responde vazio, sem erro: isso não é um mês vazio
+ const vale=data&&(data.length||(await sb.auth.getSession()).data.session);
+ if(vale)agC[k]=data;
+ if(tab!="agenda"||!$("#m")||cur.y!=y||cur.m!=m)return;
+ if(!vale)return semRede();
+ const s=JSON.stringify(data);vizinhos();
+ if(k==now.getFullYear()+"-"+now.getMonth())try{localStorage.setItem("za-"+me.id,`{"m":"${k}","d":${s}}`)}catch(e){}
+ if(s==sig&&!anim)return;sig=s;
+ by={};data.forEach(t=>(by[t.dia]??=[]).push(t));
  drawCal();drawSheet(1);anim=false;
 }
+const mesT=(y,m)=>new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+// Mês ainda não carregado: o título muda na hora e o conteúdo antigo fica apagado até chegar o novo
+const espera=(y,m)=>{$("#mc h2").textContent=mesT(y,m);$("#mc").setAttribute("aria-busy","true")};
+const irMes=()=>{if(doca()&&!form)sel=diaP();anim=true;fromCache()||espera(cur.y,cur.m);$("#m").classList.add("a");setTimeout(()=>$("#m")?.classList.remove("a"),320);load()};
 function drawCal(){
  const {y,m}=cur,last=new Date(y,m+1,0).getDate();let c="",first=true;
  for(let d=1;d<=last;d++){
@@ -338,12 +358,12 @@ function drawCal(){
   const rot=[["manha",mn],["tarde",tr],["dia",dd]].filter(x=>x[1]).map(([q,n])=>n+" "+perN[q].toLowerCase()).join(", ");
   c+=`<button class="d ${k==hoje?"hoje":k<hoje?"old":""} ${a.some(meu)?"me":""} ${k==sel?"sel":""} ${dd&&(mn||tr)?"t3":""}" data-d="${k}" aria-label="Dia ${d}${rot?": "+rot:""}"><span class="n"><b>${d}</b></span><span class="ms">${dd?bl("dia")+(mn?bl("manha"):"")+(tr?bl("tarde"):""):bl("manha")+bl("tarde")}</span></button>`;
  }
- const mt=new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+ const mt=mesT(y,m);
  tela(`<div class="mh"><button id="pv" aria-label="Mês anterior">${ic("esq")}</button><h2>${mt}</h2><button id="nx" aria-label="Próximo mês">${ic("dir")}</button>${key(y,m,1).slice(0,7)==hoje.slice(0,7)?"":`<button id="hj">Hoje</button>`}</div><div class="cal">${["seg","ter","qua","qui","sex","sáb"].map(x=>`<span class="dw">${x}</span>`).join("")}</div><div class="cal k">${c}</div><div class="lg"><span><i style="--c1:var(--am);--c2:var(--bd)"></i>Manhã</span><span><i style="--c1:var(--bd);--c2:var(--pm)"></i>Tarde</span><span><i style="--c1:var(--dd);--c2:var(--dd)"></i>Dia todo</span><span><i class="v"></i>Você participa</span></div>${key(y,m,1).slice(0,7)==hoje.slice(0,7)?hojeH():""}${insH()}`);
  const ix=$("#ix");if(ix)ix.onclick=()=>{try{localStorage.setItem("zi","1")}catch(e){}ix.parentNode.remove()};const hj=$("#hj");if(hj)hj.onclick=()=>{cur={y:now.getFullYear(),m:now.getMonth()};sel=doca()?hoje:null;anim=true;fromCache();load()};
  document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{sel=hoje;form=false;drawSheet()});tk();
- $("#pv").onclick=()=>{cur=cur.m?{y:cur.y,m:cur.m-1}:{y:cur.y-1,m:11};if(doca()&&!form)sel=diaP();anim=true;fromCache();$("#m").classList.add("a");setTimeout(()=>$("#m").classList.remove("a"),320);load()};
- $("#nx").onclick=()=>{cur=cur.m<11?{y:cur.y,m:cur.m+1}:{y:cur.y+1,m:0};if(doca()&&!form)sel=diaP();anim=true;fromCache();$("#m").classList.add("a");setTimeout(()=>$("#m").classList.remove("a"),320);load()};
+ $("#pv").onclick=()=>{cur=cur.m?{y:cur.y,m:cur.m-1}:{y:cur.y-1,m:11};irMes()};
+ $("#nx").onclick=()=>{cur=cur.m<11?{y:cur.y,m:cur.m+1}:{y:cur.y+1,m:0};irMes()};
  document.querySelectorAll(".d").forEach(b=>b.onclick=()=>{sel=b.dataset.d;form=false;document.querySelectorAll(".d").forEach(x=>x.classList.toggle("sel",x==b));drawSheet()});
  if(doca())drawSheet(1);
 }
@@ -399,7 +419,7 @@ const dtC=d=>new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",m
 function tela(h){
  if(!$("#mc")){$("#m").innerHTML=`<div class="bu">${ic("busca",20)}<input class="in" id="bq" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Buscar cliente" aria-label="Buscar cliente"><button id="bx" aria-label="Limpar busca" hidden>${ic("x",20)}</button></div><p id="bs" role="status"></p><div id="br"></div><div id="mc"></div>`;
   const i=$("#bq");let e;i.oninput=()=>{bq=i.value;$("#bx").hidden=!bq;clearTimeout(e);e=setTimeout(busca,250)};$("#bx").onclick=()=>{i.value="";i.oninput();i.focus()}}
- $("#mc").innerHTML=h;busca()}
+ $("#mc").innerHTML=h;$("#mc").removeAttribute("aria-busy");busca()}
 async function busca(){
  const n=++bn,on=buscando(),ag=tab=="agenda",r=$("#br"),st=$("#bs");if(!r)return;
  $("#mc").hidden=on;if(!on){r.innerHTML=st.textContent="";return}
@@ -414,7 +434,7 @@ async function busca(){
  st.textContent=k?`${k} ${k==1?"manutenção":"manutenções"} ${ag?"por fazer":k==1?"concluída":"concluídas"}`:"";
  r.innerHTML=!k?vazioH(ag?"agenda":"hist",`Nenhuma manutenção ${ag?"por fazer":"concluída"} para “${esc(bq.trim())}”.`):ag?l.map(t=>`<button class="mn cr" data-ir="${t.dia}"><span class="tile ${perC(t.periodo)}"></span><span class="grow"><b>${esc(t.titulo)}</b><span class="mut" style="display:block">${esc(t.cliente)} · ${perN[t.periodo]}${t.status=="andamento"?" · em andamento":""}</span></span><span class="dt">${dtC(t.dia)}</span></button>`).join(""):`<div class="hl">${l.map(cartaoH).join("")}</div>`;
  if(!ag)return ligaH(r,l);
- r.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const d=b.dataset.ir;cur={y:+d.slice(0,4),m:d.slice(5,7)-1};sel=d;form=false;anim=true;load()});
+ r.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const d=b.dataset.ir;cur={y:+d.slice(0,4),m:d.slice(5,7)-1};sel=d;form=false;anim=true;if(fromCache())drawSheet();load()});
 }
 const fcache=new Map();
 const fU=f=>{if(!f||f.slice(0,5)!="data:")return f||"";let u=fcache.get(f);if(u)return u;try{const b=atob(f.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);u=URL.createObjectURL(new Blob([a],{type:"image/jpeg"}))}catch(e){u=f}fcache.set(f,u);return u};
@@ -459,9 +479,9 @@ const addD=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);retu
 const okDay=(d,n=1)=>{let x=d;while(new Date(x+"T12:00:00").getDay()==0)x=addD(x,n);return x};
 async function vTarefas(force){
  tdia=tdia||okDay(hojeD());
- if(force==2||!aberto[tdia]){await sb.rpc("abrir_dia",{p_dia:tdia});aberto[tdia]=1}
- const [{data:rows=[]},{data:fin}]=await Promise.all([sb.from("tarefas_dia").select("*").eq("dia",tdia).order("criado_em").order("titulo"),sb.from("dias_finalizados").select("*").eq("dia",tdia).maybeSingle()]);
- if(tab!="tarefas")return;
+ if(force==2||!aberto[tdia]){const {error}=await sb.rpc("abrir_dia",{p_dia:tdia});if(!error)aberto[tdia]=1}
+ const [{data:rows},{data:fin}]=await Promise.all([sb.from("tarefas_dia").select("*").eq("dia",tdia).order("criado_em").order("titulo"),sb.from("dias_finalizados").select("*").eq("dia",tdia).maybeSingle()]);
+ if(tab!="tarefas")return;if(!rows)return semRede();
  const sg=JSON.stringify([tdia,rows,fin]);if(sg==tsig&&!force)return;tsig=sg;
  td={dia:tdia,rows,fin};drawT();
 }
@@ -555,20 +575,25 @@ function optim(a,id){
  }
  else if(a=="finalizar_dia"){td.fin={dia:tdia,finalizado_por:me.id,finalizado_em:t0};drawT()}
 }
-async function prefetch(){
- [-1,1].map(d=>{const x=new Date(cur.y,cur.m+d,1);return [x.getFullYear(),x.getMonth()]}).forEach(async([yy,mo])=>{const k=yy+"-"+mo;if(agC[k])return;
-  const {data}=await sb.from("manutencoes").select("*").gte("dia",key(yy,mo,1)).lte("dia",key(yy,mo,new Date(yy,mo+1,0).getDate())).neq("status","concluida").order("periodo");if(data)agC[k]=data});
- 
- fetchHist(now.getFullYear(),now.getMonth());
+function vizinhos(){for(const n of [-1,1]){const x=new Date(cur.y,cur.m+n,1),y=x.getFullYear(),m=x.getMonth(),k=y+"-"+m;if(agC[k])continue;
+  sb.from("manutencoes").select("*").gte("dia",key(y,m,1)).lte("dia",key(y,m,new Date(y,m+1,0).getDate())).neq("status","concluida").order("periodo").then(({data})=>{if(data)agC[k]??=data})}}
+function prefetch(){fetchHist(now.getFullYear(),now.getMonth());preT();preP()}
+async function preT(){
  const d=okDay(hojeD());
- if(!aberto[d]){await sb.rpc("abrir_dia",{p_dia:d});aberto[d]=1}
+ if(!aberto[d]){const {error}=await sb.rpc("abrir_dia",{p_dia:d});if(!error)aberto[d]=1}
  const [r,f]=await Promise.all([sb.from("tarefas_dia").select("*").eq("dia",d).order("criado_em").order("titulo"),sb.from("dias_finalizados").select("*").eq("dia",d).maybeSingle()]);
- if(!td.dia)td={dia:d,rows:r.data||[],fin:f.data};
- {const [a,b]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
-  const st={};(b.data||[]).forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));if(!pesD)pesD={data:a.data||[],st}}
+ if(!td.dia&&r.data)td={dia:d,rows:r.data,fin:f.data};
 }
-const APP_V="3.1";
+async function preP(){
+ // As fotos já vieram na abertura; aqui só falta o resto
+ const [a,b]=await Promise.all([sb.from("profiles").select("id,nome,role,aprovado").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);
+ if(pesD||!a.data||!b.data)return;
+ const st={};b.data.forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));
+ pesD={data:a.data.map(p=>({...p,foto:fotos[p.id]})),st};
+}
+const APP_V="3.2";
 const NOTAS=[
+ ["3.2","A agenda aparece assim que o app abre, com o que está salvo no aparelho, e atualiza em seguida.|Trocar de mês e abrir conversas longas ficou mais rápido, e os botões reagem na hora ao toque.|O app baixa menos dados cada vez que abre.|Correção: sem internet, o app avisa e mostra o que está salvo, em vez de dizer que o cadastro foi removido.|Correção: passar os meses muito rápido podia mostrar as manutenções do mês errado."],
  ["3.1","Busca por cliente na Agenda: mostra o que ainda falta fazer para ele, em qualquer mês. Tocar em um resultado abre o dia.|Busca por cliente no Histórico: mostra as manutenções concluídas de todos os meses.|A busca aceita parte do nome e funciona com ou sem acento."],
  ["3.0","Visual novo em todas as telas, nos modos claro e escuro, com ícones próprios no lugar dos emojis.|No calendário, cada dia tem duas metades: a manhã em cima, em amarelo, e a tarde embaixo, em azul-marinho. O dia todo ocupa o bloco inteiro.|No computador, o menu fica à esquerda e o dia escolhido fica aberto ao lado do mês. O chat mostra a lista e a conversa juntas.|Com mouse, iniciar e finalizar são botões. No celular, continua arrastando.|A manutenção em andamento aparece em um cartão azul, com o cronômetro grande.|Ao excluir uma manutenção que se repete, dá para escolher entre só esta ou esta e as próximas.|Botão Hoje para voltar ao mês atual.|Correção: fechar a ficha de uma pessoa não recarrega mais o app."],
  ["2.6","App mais rápido: abre direto com os dados salvos no aparelho e atualiza em seguida.|Menus e telas deslizam de forma mais suave (menos travadas).|Fotos de perfil carregam mais leve.|Novas versões do app passam a ser instaladas sozinhas."],
@@ -612,8 +637,10 @@ let hf="todas",hc={y:now.getFullYear(),m:now.getMonth()},histC={},hsig="";
 const hk=()=>hc.y+"-"+hc.m;
 const dur=t=>{if(!t.iniciada_em||!t.concluida_em)return"—";const s=Math.max(0,Math.round((new Date(t.concluida_em)-new Date(t.iniciada_em))/1e3)),h=s/3600|0,m=s%3600/60|0;return h?`${h}h ${p2(m)}min`:`${m}min ${p2(s%60)}s`};
 async function fetchHist(y,m){const {data}=await sb.from("manutencoes").select("*").gte("dia",key(y,m,1)).lte("dia",key(y,m,new Date(y,m+1,0).getDate())).order("dia",{ascending:false});if(data)histC[y+"-"+m]=data;return data}
-async function vHist(){const d=await fetchHist(hc.y,hc.m);if(tab!="hist"||!d)return;const sg=hk()+JSON.stringify(d);if(sg==hsig&&!buscando())return;hsig=sg;drawHist()}
-function histNav(){hsig="";if(histC[hk()]){drawHist();hsig=hk()+JSON.stringify(histC[hk()])}vHist()}
+async function vHist(){const {y,m}=hc,d=await fetchHist(y,m);if(tab!="hist"||hc.y!=y||hc.m!=m)return;if(!d)return semRede();
+ const a=m?[y,m-1]:[y-1,11];if(!histC[a.join("-")])fetchHist(...a);
+ const sg=hk()+JSON.stringify(d);if(sg==hsig&&!buscando())return;hsig=sg;drawHist()}
+function histNav(){hsig="";if(histC[hk()]){drawHist();hsig=hk()+JSON.stringify(histC[hk()])}else espera(hc.y,hc.m);vHist()}
 const cartaoH=t=>`<div class="mn"><div class="row"><span class="tgs"><span class="tag ${perC(t.periodo)}">${perT(t.periodo)}</span>${finTag(t)}</span><span class="mut">${dtC(t.dia)}</span></div><b class="tl">${esc(t.titulo)}</b>${cliH(t)}${t.descricao?`<div class="mut ln">${esc(t.descricao)}</div>`:""}<div class="mut ln">${eq(t).map(i=>ava(i,24)).join("")} ${esc(eq(t).map(i=>names[i]||"—").join(", "))}</div><div class="mut ln">${ic("tempo",17)}${dur(t)}</div>${finLines(t)}${(!t.pago||isAdm())?`<div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn s g" data-p="${t.id}">${t.pago?"Editar pagamento":"Confirmar recebimento"}</button>${isAdm()?`<button class="btn s r" data-hx="${t.id}">Excluir</button>`:""}</div>`:""}</div>`;
 function ligaH(r,l){
  r.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pagSheet(l.find(t=>t.id==b.dataset.p)));
@@ -623,7 +650,7 @@ function ligaH(r,l){
 function drawHist(){
  const all=histC[hk()]||[],done=all.filter(t=>t.status=="concluida"),dev=done.filter(t=>!t.pago),ab=all.length-done.length;
  const sm=(x,f)=>x.reduce((r,t)=>r+(+f(t)||0),0),est=sm(all.filter(t=>!t.pago),t=>t.valor_estimado),rec=sm(all.filter(t=>t.pago),t=>t.valor),devV=sm(dev,t=>t.valor_estimado),l=hf=="np"?dev:done;
- const mt=new Date(hc.y,hc.m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+ const mt=mesT(hc.y,hc.m);
  tela(`<div class="mh"><button id="hp" aria-label="Mês anterior">${ic("esq")}</button><h2>${mt}</h2><button id="hn" aria-label="Próximo mês">${ic("dir")}</button></div>`+
  (`<div class="sum"><div class="box w"><span class="mut">Estimado no mês</span><b>${brl(est)}</b><small>Ainda não confirmado como recebido${ab?` · inclui ${ab} ainda agendada${ab==1?"":"s"}`:""}</small></div><div class="box"><span class="mut">Recebido</span><b class="gn">${brl(rec)}</b></div><div class="box"><span class="mut">Devendo</span><b class="rd">${brl(devV)}</b><small>${dev.length} concluída${dev.length==1?"":"s"}</small></div></div><div class="seg"><button class="${hf=="todas"?"on":""}" id="h1">Todas (${done.length})</button><button class="${hf=="np"?"on":""}" id="h2">Devendo (${dev.length})</button></div>`)+
  (l.length?`<div class="hl">`+l.map(cartaoH).join("")+"</div>":vazioH(hf=="np"?"feito":"hist",hf=="np"?"Ninguém devendo neste mês.":"Nenhuma manutenção concluída neste mês.")));
@@ -654,8 +681,8 @@ function pessoaSheet(p,st){
  on("#pc",closeSheet);on("#pm",()=>{closeSheet();go("chat");conv=p.id;vChat()});
  openSheet();
 }
-function addMsg(m){const d=$("#msgs");if(!d)return;const me_=m.user_id==me.id;
- d.insertAdjacentHTML("beforeend",`<div class="bb ${me_?"me":""}">${me_||conv!="g"?"":`<small>${ava(m.user_id,20)}${esc(names[m.user_id]||"—")}</small>`}${esc(m.texto)}<i>${hhmm(m.criado_em)}</i></div>`);d.scrollTop=d.scrollHeight}
+const msgH=m=>{const me_=m.user_id==me.id;return `<div class="bb ${me_?"me":""}">${me_||conv!="g"?"":`<small>${ava(m.user_id,20)}${esc(names[m.user_id]||"—")}</small>`}${esc(m.texto)}<i>${hhmm(m.criado_em)}</i></div>`};
+function addMsg(m){const d=$("#msgs");if(!d)return;d.insertAdjacentHTML("beforeend",msgH(m));d.scrollTop=d.scrollHeight}
 let msgs=[],lidos={},conv=null;
 const mk=m=>m.para==null?"g":(m.user_id==me.id?m.para:m.user_id);
 const lr=k=>lidos[k]||lidos._||"";
@@ -663,7 +690,7 @@ const unreadK=k=>msgs.filter(m=>m.user_id!=me.id&&mk(m)==k&&m.criado_em>lr(k)).l
 const ut=()=>msgs.filter(m=>m.user_id!=me.id&&m.criado_em>lr(mk(m))).length;
 const salvaL=()=>{try{localStorage.setItem("zl-"+me.id,JSON.stringify(lidos))}catch(e){}};
 async function loadMsgs(){
- const {data=[]}=await sb.from("mensagens").select("*").order("criado_em",{ascending:false}).limit(400);msgs=data.reverse();
+ const {data}=await sb.from("mensagens").select("*").order("criado_em",{ascending:false}).limit(400);if(!data)return;msgs=data.reverse();
  try{lidos=JSON.parse(localStorage.getItem("zl-"+me.id)||"{}")}catch(e){lidos={}}
  if(!lidos._){lidos._=msgs.length?msgs[msgs.length-1].criado_em:"0";salvaL()}
 }
@@ -694,13 +721,13 @@ function vChatList(){app.classList.remove("conv");$("#m").innerHTML=`<div class=
 function vConv(){app.classList.add("conv");
  const g=conv=="g",p=g?null:people.find(x=>x.id==conv);
  $("#m").innerHTML=`<div class="cl">${listaH()}</div><div class="cv"><div class="chh"><button id="cb" aria-label="Voltar">${ic("esq",24)}</button>${g?`<span class="ava on2" style="width:38px;height:38px">${ic("pessoas",21)}</span>`:avaF(p?.nome,p?.foto,38)}<b>${g?"Grupo geral":esc(p?.nome||"—")}</b></div><div id="msgs"></div><form id="cf"><input class="in" id="ci" placeholder="Mensagem" aria-label="Mensagem" autocomplete="off"><button class="btn" aria-label="Enviar">${ic("enviar",22)}</button></form></div>`;ligaL();
- msgs.filter(m=>mk(m)==conv).forEach(m=>addMsg(m));lerK(conv);listaA();
+ const ms=$("#msgs");ms.innerHTML=msgs.filter(m=>mk(m)==conv).map(msgH).join("");ms.scrollTop=ms.scrollHeight;lerK(conv);listaA();
  $("#cb").onclick=()=>{conv=null;vChat()};
  $("#cf").onsubmit=async e=>{e.preventDefault();const t=$("#ci").value.trim();if(!t)return;$("#ci").value="";
   const {data:r,error}=await sb.from("mensagens").insert({texto:t,para:g?null:conv}).select().single();if(error)return aviso(error.message);onMsg(r)};
 }
 async function vPessoas(){
- const [{data=[]},{data:ms=[]}]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);const st={};ms.forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));
+ const [{data},{data:ms}]=await Promise.all([sb.from("profiles").select("*").order("aprovado").order("nome"),sb.from("manutencoes").select("user_id,status,equipe").neq("status","concluida")]);if(!data||!ms)return semRede();const st={};ms.forEach(t=>eq(t).forEach(u=>{const o=st[u]??={n:0,run:0};o.n++;if(t.status=="andamento")o.run++}));
  if(tab!="pessoas")return;pesD={data,st};drawPes()}
 function drawPes(){const {data,st}=pesD;
  $("#m").innerHTML=data.map(p=>{const o=st[p.id]||{n:0,run:0};return `<div class="mn cr" data-pp="${p.id}">${avaF(p.nome,p.foto,48)}<div class="grow"><b>${esc(p.nome)}</b><div class="mut">${p.aprovado?(p.role=="admin"?"Administrador":"Aprovado"):"Aguardando aprovação"}</div>${p.aprovado?`<div class="pl" style="margin-top:6px"><span class="tag pm">${o.n} ${o.n==1?"manutenção":"manutenções"}</span>${o.run?'<span class="tag on2 dot">Em manutenção agora</span>':'<span class="tag fr">Livre</span>'}</div>`:""}</div>${p.id==me.id||!isAdm()?"":`<div class="acts">${p.aprovado?"":`<button class="btn s" data-a="${p.id}">Aprovar</button>`}<button class="btn s q r" data-r="${p.id}" aria-label="Remover ${esc(p.nome)}">${ic("lixo",19)}</button></div>`}</div>`}).join("");
@@ -708,14 +735,17 @@ function drawPes(){const {data,st}=pesD;
  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(await certeza("Remover esta pessoa?",names[b.dataset.r]||"Cadastro aguardando aprovação","Remover")){await sb.from("profiles").delete().eq("id",b.dataset.r);await loadPeople();vPessoas()}});
  document.querySelectorAll("[data-pp]").forEach(c=>c.onclick=e=>{if(e.target.closest("button"))return;pessoaSheet(data.find(x=>x.id==c.dataset.pp),st)});
 }
-document.addEventListener("visibilitychange",()=>{
+const volta=()=>{
  if(document.visibilityState!="visible"||!me||!me.aprovado||!$("#m"))return;
  if(window.pr){window.pr=0;location.reload();return}
- sig="";tsig="";hsig="";
+ live();sig="";tsig="";hsig="";
  loadMsgs().then(()=>{badges();if(tab=="chat"){if(conv==null)vChatList();else if(!$("#ci")||!$("#ci").value)vConv()}});
  const f={agenda:load,hist:vHist,tarefas:vTarefas,pessoas:vPessoas}[tab];if(f)f();
  notifRefresh();
-});
+};
+document.addEventListener("visibilitychange",volta);addEventListener("online",volta);
+// o iPhone só aplica :active se a página escutar o toque
+document.addEventListener("touchstart",()=>{},{passive:true});
 if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||rl)return;const f=document.activeElement,digitando=f&&/INPUT|TEXTAREA/.test(f.tagName)&&f.value;
   if($("#sh").classList.contains("open")||$("#dlg")||digitando){window.pr=1;return}rl=true;location.reload()});
